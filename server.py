@@ -71,7 +71,9 @@ class H(BaseHTTPRequestHandler):
    d=json.loads(self.rfile.read(n)); action=d['action']; name=str(d.get('name','')).strip()[:40]; t=d.get('token',''); code=d.get('room','').upper()
    with lock:
     if action=='create':
-     assert name,'اكتب اسمك'; code=secrets.token_hex(3).upper();t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck());rooms[code]=r
+     assert name,'اكتب اسمك'; code=str(100000+secrets.randbelow(900000));
+     while code in rooms:code=str(100000+secrets.randbelow(900000))
+     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[]);rooms[code]=r
      if mode in ('auto','undercover'):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
     else:
      r=rooms.get(code);assert r,'الغرفة غير موجودة';advance(r)

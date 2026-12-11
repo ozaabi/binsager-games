@@ -1,3 +1,5 @@
+import undercover as u
+from storage import reserve
 import json, secrets, time, threading, random, re, os
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -31,6 +33,7 @@ def deck():
   if not groups[k]:del groups[k]
  return out[::-1]
 def advance(r):
+ if r['mode']=='undercover':return u.advance(r)
  if r['phase']!='play': return
  active=[p for p in r['players'].values() if p['alive']]; a=r['answers']; leader=r['leaderAnswer']
  if time.time()<r['deadline'] and (not leader or any(p['id'] not in a for p in active)): return
@@ -45,6 +48,7 @@ def advance(r):
   for p in lost: p['alive']=False;p['out']=r['round'];p['reason']='لم يجب' if not a.get(p['id']) else ('إجابة متعددة الكلمات أو غير صالحة' if not valid_word(a[p['id']]) else 'إجابة مطابقة أو متشابهة')
  r['phase']='finished' if sum(p['alive'] for p in r['players'].values())==1 else 'result'
 def view(r,t):
+ if r['mode']=='undercover':return u.view(r,t)
  advance(r); public={k:r[k] for k in ['phase','round','mode','deadline','void','seconds']}; public.update(players=list(r['players'].values()),host=t==r['host'],me=t,question=r.get('question',{}).get('text',''),submitted=t in r['answers'] or (t==r['host'] and r['mode']=='human' and bool(r['leaderAnswer'])),count=len(r['answers']))
  if r['phase'] in ('result','finished'):public.update(answers=r['answers'],leaderAnswer=r['leaderAnswer'])
  return public
@@ -61,18 +65,18 @@ class H(BaseHTTPRequestHandler):
    d=json.loads(self.rfile.read(n)); action=d['action']; name=str(d.get('name','')).strip()[:40]; t=d.get('token',''); code=d.get('room','').upper()
    with lock:
     if action=='create':
-     assert name,'اكتب اسمك'; code=secrets.token_hex(3).upper();t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck());rooms[code]=r
-     if mode=='auto':r['players'][t]=dict(id=t,name=name,alive=True,out=0)
+     assert name,'اكتب اسمك'; code=secrets.token_hex(3).upper();t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck());rooms[code]=r
+     if mode in ('auto','undercover'):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
     else:
      r=rooms.get(code);assert r,'الغرفة غير موجودة';advance(r)
      if action=='join':
-      assert r['phase']=='lobby','اللعبة بدأت';assert name,'اكتب اسمك';assert len(r['players'])<100,'الغرفة ممتلئة';t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0)
+      assert r['phase']=='lobby','اللعبة بدأت';assert name,'اكتب اسمك';assert len(r['players'])<100,'الغرفة ممتلئة';t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
      else:
       assert t==r['host'] or t in r['players'],'غير مصرح'
-      if action=='next':
+      if r['mode']=='undercover':u.action(r,t,action,d)
+      elif action=='next':
        assert t==r['host'] and r['phase'] in ('lobby','result'),'لا يمكن بدء الجولة';assert sum(p['alive'] for p in r['players'].values())>=2,'تحتاج لاعبين على الأقل';
-       if not r['deck']:r['deck']=deck()
-       r['question']=r['deck'].pop();r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False
+       pool=deck()[::-1]; selected=reserve([{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)]);r['question']=pool[selected];r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False
       elif action=='answer':
        assert r['phase']=='play','انتهت الجولة';a=str(d.get('answer','')).strip()[:100];assert a,'اكتب إجابة'
        if t==r['host'] and r['mode']=='human':assert valid_word(a),'إجابة القائد يجب أن تكون كلمة واحدة';assert not r['leaderAnswer'],'تم الإرسال';r['leaderAnswer']=a

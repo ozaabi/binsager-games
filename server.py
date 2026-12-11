@@ -38,15 +38,21 @@ def advance(r):
  active=[p for p in r['players'].values() if p['alive']]; a=r['answers']; leader=r['leaderAnswer']
  if time.time()<r['deadline'] and (not leader or any(p['id'] not in a for p in active)): return
  if not leader: leader=random.choice(r['question']['answers']); r['leaderAnswer']=leader
- lost=[p for p in active if not a.get(p['id']) or not valid_word(a[p['id']]) or equivalent(a[p['id']],leader)]
- r['void']=bool(active) and len(lost)==len(active)
- if r['void']:
-  lost=[p for p in lost if a.get(p['id']) and not valid_word(a[p['id']])]
-  for p in lost:p['alive']=False;p['out']=r['round'];p['reason']='إجابة متعددة الكلمات أو غير صالحة'
-  if not any(p['alive'] for p in r['players'].values()):r['phase']='finished';return
- if not r['void']:
-  for p in lost: p['alive']=False;p['out']=r['round'];p['reason']='لم يجب' if not a.get(p['id']) else ('إجابة متعددة الكلمات أو غير صالحة' if not valid_word(a[p['id']]) else 'إجابة مطابقة أو متشابهة')
- r['phase']='finished' if sum(p['alive'] for p in r['players'].values())==1 else 'result'
+ valid=[p for p in active if a.get(p['id']) and valid_word(a[p['id']])]
+ duplicates=set()
+ for i,p in enumerate(valid):
+  for q in valid[i+1:]:
+   if equivalent(a[p['id']],a[q['id']]):duplicates.update((p['id'],q['id']))
+ r['void']=False
+ for p in active:
+  k=p['id']; answer=a.get(k); reason=None
+  if not answer:reason='لم يجب'
+  elif not valid_word(answer):reason='إجابة متعددة الكلمات أو غير صالحة'
+  elif equivalent(answer,leader):reason='إجابة مطابقة أو متشابهة مع القائد'
+  elif k in duplicates:reason='إجابة مطابقة أو متشابهة مع لاعب آخر'
+  if reason:p.update(alive=False,out=r['round'],reason=reason)
+ r['phase']='finished' if sum(p['alive'] for p in r['players'].values())<=1 else 'result'
+
 def view(r,t):
  if r['mode']=='undercover':return u.view(r,t)
  advance(r); public={k:r[k] for k in ['phase','round','mode','deadline','void','seconds']}; public.update(players=list(r['players'].values()),host=t==r['host'],me=t,question=r.get('question',{}).get('text',''),submitted=t in r['answers'] or (t==r['host'] and r['mode']=='human' and bool(r['leaderAnswer'])),count=len(r['answers']))

@@ -31,6 +31,6 @@ def action(r,t,a,d):
  elif a!='state':raise ValueError('طلب غير معروف')
 def view(r,t):
  advance(r);phase=r['phase'];v={k:r[k] for k in ['phase','round','mode','deadline','seconds']};v.update(players=list(r['players'].values()),host=t==r['host'],me=t,submitted=t in r['answers'],voted=t in r.get('votes',{}),count=len(r['answers']),question=r['pair']['b' if t==r['odd'] else 'a'] if phase=='play' and t in active(r) else '')
- if phase in ('discussion','vote','result'):v['answers']=r['answers']
+ if phase in ('discussion','vote','result'):v.update(answers=r['answers'],major=r['pair']['a'])
  if phase=='result':v.update(odd=str(list(r['players']).index(r['odd'])),major=r['pair']['a'],minor=r['pair']['b'],caught=r['caught'])
  return v

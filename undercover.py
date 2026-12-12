@@ -12,7 +12,7 @@ def pick_odd(ids,counts,completed,total):
  if completed >= total-(total+2)//3:
   return random.choice(ids)
  return random.choices(ids,weights=[8 if counts.get(k,0)==0 else 1 for k in ids],k=1)[0]
-def active(r):return [k for k,p in r['players'].items() if p['alive']]
+def active(r):return [k for k,p in r['players'].items() if p['alive'] and not p.get('waiting')]
 def advance(r):
  ids=active(r)
  if r['phase']=='play' and time.time()>=r['deadline'] and r['odd'] not in r['answers']:

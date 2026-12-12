@@ -37,7 +37,7 @@ def advance(r):
  if r['mode']=='bara':return b.advance(r)
  if r['mode']=='undercover':return u.advance(r)
  if r['phase']!='play': return
- active=[p for p in r['players'].values() if p['alive']]; a=r['answers']; leader=r['leaderAnswer']
+ active=[p for p in r['players'].values() if p['alive'] and not p.get('waiting')]; a=r['answers']; leader=r['leaderAnswer']
  if time.time()<r['deadline'] and (not leader or any(p['id'] not in a for p in active)): return
  if not leader: leader=random.choice(r['question']['answers']); r['leaderAnswer']=leader
  valid=[p for p in active if a.get(p['id']) and valid_word(a[p['id']])]
@@ -81,14 +81,23 @@ class H(BaseHTTPRequestHandler):
     if action=='create':
      assert name,'اكتب اسمك'; code=str(100000+secrets.randbelow(900000));
      while code in rooms:code=str(100000+secrets.randbelow(900000))
-     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover','bara');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[]);rooms[code]=r
+     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover','bara');r=dict(host=t,hostName=name,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[]);rooms[code]=r
      if mode in ('auto','undercover','bara'):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
     else:
      r=rooms.get(code);assert r,'الغرفة غير موجودة';advance(r)
      if action=='join':
-      assert r['phase']=='lobby','اللعبة بدأت';assert name,'اكتب اسمك';assert len(r['players'])<100,'الغرفة ممتلئة';t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
+      assert name,'اكتب اسمك'
+      key=lambda x:' '.join(x.casefold().split())
+      existing=next((k for k,p in r['players'].items() if key(p['name'])==key(name)),None)
+      if key(r.get('hostName',''))==key(name):existing=r['host']
+      if existing:t=existing
+      else:
+       assert len(r['players'])<100,'الغرفة ممتلئة';t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0,waiting=r['phase'] not in ('lobby','result'))
      else:
       assert t==r['host'] or t in r['players'],'غير مصرح'
+      if action=='next' and t==r['host'] and r['phase'] in ('lobby','result'):
+       for p in r['players'].values():p['waiting']=False
+      if action in ('answer','vote','guess') and t in r['players']:assert not r['players'][t].get('waiting'),'انتظر الجولة التالية'
       if r['mode']=='bara':b.action(r,t,action,d)
       elif r['mode']=='undercover':u.action(r,t,action,d)
       elif action=='next':

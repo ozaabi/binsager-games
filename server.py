@@ -1,11 +1,12 @@
 import undercover as u
+import bara as b
 from storage import reserve
 import json, secrets, time, threading, random, re, os
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 rooms={}; lock=threading.RLock(); questions=json.loads(Path(__file__).with_name('questions.json').read_text())
 def norm(s):
- s=re.sub('[\u064b-\u065f\u0670ـ]','',s.strip().lower()); s=s.translate(str.maketrans('أإآىة','ااايه')); return re.sub(r'\s+','',re.sub(r'^ال','',s))
+ s=re.sub('[\u064b-\u065f\u0670ـ\u200b-\u200f\u202a-\u202e\ufeff]','',s.strip().lower()); s=s.translate(str.maketrans('أإآىة','ااايه')); return re.sub(r'\s+','',re.sub(r'^ال','',s))
 ALIASES = ["اسد ليث ضرغام", "قط بس هر بسه", "سيارة موتر", "هاتف جوال موبايل تلفون", "حاسوب كمبيوتر", "تلفاز تلفزيون", "ماء ماي", "بطاطس بطاطا", "طماطم بندورة", "ذرة ذره", "بنفسجي موف", "برتقالي اورنج", "رمادي رصاصي", "حذاء جزمة", "حافلة باص", "ثلاجة براد", "وسادة مخدة", "أريكة كنبة", "مصباح لمبة", "مقود سكان", "إطار تاير", "معلم مدرس", "طبيب دكتور", "أرز رز عيش", "ماعز عنز", "خروف ضأن", "برتقال برتقالة", "تفاح تفاحة", "موز موزة", "سنجاب سنجاب", "الإمارات امارات UAE", "السعودية سعودية", "مصر egypt", "دبي dubai", "أزرق blue", "أحمر red", "أخضر green", "أبيض white", "أسود black", "أصفر yellow"]
 ALIAS = {norm(w):i for i,g in enumerate(ALIASES) for w in g.split()}
 def valid_word(s):
@@ -33,13 +34,19 @@ def deck():
   if not groups[k]:del groups[k]
  return out[::-1]
 def advance(r):
+ if r['mode']=='bara':return b.advance(r)
  if r['mode']=='undercover':return u.advance(r)
  if r['phase']!='play': return
  active=[p for p in r['players'].values() if p['alive']]; a=r['answers']; leader=r['leaderAnswer']
  if time.time()<r['deadline'] and (not leader or any(p['id'] not in a for p in active)): return
  if not leader: leader=random.choice(r['question']['answers']); r['leaderAnswer']=leader
  valid=[p for p in active if a.get(p['id']) and valid_word(a[p['id']])]
+ # Compare all submitted answers before mutating any player.
  duplicates=set()
+ groups={}
+ for p in valid:groups.setdefault(norm(a[p['id']]),[]).append(p['id'])
+ for ids in groups.values():
+  if len(ids)>1:duplicates.update(ids)
  for i,p in enumerate(valid):
   for q in valid[i+1:]:
    if equivalent(a[p['id']],a[q['id']]):duplicates.update((p['id'],q['id']))
@@ -48,12 +55,13 @@ def advance(r):
   k=p['id']; answer=a.get(k); reason=None
   if not answer:reason='لم يجب'
   elif not valid_word(answer):reason='إجابة متعددة الكلمات أو غير صالحة'
+  elif k in duplicates:reason='إجابة مكررة بين اللاعبين — خسر جميع أصحابها'
   elif equivalent(answer,leader):reason='إجابة مطابقة أو متشابهة مع القائد'
-  elif k in duplicates:reason='إجابة مطابقة أو متشابهة مع لاعب آخر'
   if reason:p.update(alive=False,out=r['round'],reason=reason)
  r['phase']='finished' if sum(p['alive'] for p in r['players'].values())<=1 else 'result'
 
 def view(r,t):
+ if r['mode']=='bara':return b.view(r,t)
  if r['mode']=='undercover':return u.view(r,t)
  advance(r); public={k:r[k] for k in ['phase','round','mode','deadline','void','seconds']}; public.update(players=list(r['players'].values()),host=t==r['host'],me=t,question=r.get('question',{}).get('text',''),submitted=t in r['answers'] or (t==r['host'] and r['mode']=='human' and bool(r['leaderAnswer'])),count=len(r['answers']))
  if r['phase'] in ('result','finished'):public.update(answers=r['answers'],leaderAnswer=r['leaderAnswer'])
@@ -73,15 +81,16 @@ class H(BaseHTTPRequestHandler):
     if action=='create':
      assert name,'اكتب اسمك'; code=str(100000+secrets.randbelow(900000));
      while code in rooms:code=str(100000+secrets.randbelow(900000))
-     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[]);rooms[code]=r
-     if mode in ('auto','undercover'):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
+     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover','bara');r=dict(host=t,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[]);rooms[code]=r
+     if mode in ('auto','undercover','bara'):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
     else:
      r=rooms.get(code);assert r,'الغرفة غير موجودة';advance(r)
      if action=='join':
       assert r['phase']=='lobby','اللعبة بدأت';assert name,'اكتب اسمك';assert len(r['players'])<100,'الغرفة ممتلئة';t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
      else:
       assert t==r['host'] or t in r['players'],'غير مصرح'
-      if r['mode']=='undercover':u.action(r,t,action,d)
+      if r['mode']=='bara':b.action(r,t,action,d)
+      elif r['mode']=='undercover':u.action(r,t,action,d)
       elif action=='next':
        assert t==r['host'] and r['phase'] in ('lobby','result'),'لا يمكن بدء الجولة';assert sum(p['alive'] for p in r['players'].values())>=2,'تحتاج لاعبين على الأقل';
        pool=deck()[::-1]; selected=reserve([{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)]);r['question']=pool[selected];r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False

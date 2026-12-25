@@ -20,3 +20,12 @@ Create a private Google Sheet, open Extensions > Apps Script, paste GoogleAppsSc
 - كل الألعاب: اختيار الصعوبة قبل إنشاء الغرفة (سهل/متوسط/صعب؛ الافتراضي صعب). كل عشر جولات عادية تستهدف 8 من المستوى المختار و1 من كل مستوى آخر بترتيب عشوائي. عند نفاد أسئلة المستوى المستهدف، تستخدم أسئلة غير مكررة من أقرب مستوى متاح.
 - الجولة الأخيرة في الألعاب ذات عدد جولات محدد صعبة حصراً؛ عند نفاد الأسئلة الصعبة المتاحة لا تُستبدل بسؤال أسهل. لا تجاوب مثلي تنتهي بالإقصاء، دون جولة أخيرة محددة سلفاً. لا تغيير لنظام النقاط.
 - ألّف وجاوب: مرحلة نقاش مفتوحة بعد إرسال الإجابات، ثم يبدأ القائد التصويت يدوياً.
+
+## V6.3 — Culture, category turns and optional sounds
+- Official deployment: https://binsager.onrender.com/
+- 1,336 prompts in أقرب واحد and 1,502 in ألّف وجاوب, including 700 added entries across both games. Count includes old question bank; new authored questions are based on football records, historical dates and Islamic knowledge, not new arithmetic templates. Numerical and word variants of the same fact can appear in both games.
+- Football archive includes UEFA European Cup and Champions League (titles through 2025/26), World Cup through 2022, EURO through 2024 and AFC Asian Cup through the 2023 edition. Historical facts have dated cutoffs; scores distinguish match goals and penalty shootouts. Sources are revealed after each round. No live scraping in gameplay.
+- All generated calculations were moved into the opt-in "ذكاء وحساب" category. Default question mix is weighted toward football, history, Islamic knowledge and other sports, while preserving the difficulty queue and hard final. A narrow category can be exhausted by seven-day shared history.
+- Fixed category selection or per-round category selection in both trivia games. If rounds < active players at match start, host chooses every round. Otherwise randomly assign each active player one turn before random assignment for additional rounds. Late joiners can take a future unassigned turn. The host can choose on behalf of an unavailable player; server validates all choices. Questions begin only after a valid category choice.
+- Optional local Web Audio UI sounds: three start cues, three countdown presets, preview controls, and mute; stored per device. One question cue per round, one tick per second 5–1, no ticks while paused. Mobile browsers may require a touch before sound plays.
+- Unit tests: python -m unittest -v test_quiz. In-memory room state and Google Sheets configuration are unchanged.

@@ -307,3 +307,17 @@ for i in range(1,13):
     tell('فضاء','hard',f'مسبار افتراضي يسير في الفضاء بسرعة ثابتة {speed} كم/ث لمدة {hours} ساعات و{minutes} دقيقة. كم كيلومتراً يقطع؟',str(n),num_options(n),f'{speed} × ({hours} × 3600 + {minutes} × 60) = {n} كم.',MATH,'probe-distance')
 for q in ['closest','compose']:
     assert len(BANK[q])==len({x['id'] for x in BANK[q]})
+
+# V6.3: move all generated calculations, including those formerly disguised
+# as sports/transport/UAE questions, into their own opt-in category.
+for bank in BANK.values():
+    for q in bank:
+        f=q['family']
+        if f.startswith('scenario-') or f in {'riddle','uae-bazaar','uae-trip','distinct-letters','probe-distance'} or q['category']=='منطق وألغاز':
+            q['category']='ذكاء وحساب'
+        elif q['category']=='رياضة' and 'كرة القدم' in q['text']:
+            q['category']='كرة القدم'
+from culture_bank import populate
+populate(numeric_pair,tell,near)
+for mode,bank in BANK.items():
+    assert len(bank)==len({q['id'] for q in bank}),mode

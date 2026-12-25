@@ -71,8 +71,16 @@ def setup(r,d):
     mode=r['mode']
     allowed=categories(mode)
     chosen=d.get('categories',[])
-    assert isinstance(chosen,list) and all(isinstance(x,str) and x in allowed for x in chosen),'تصنيف غير صالح'
-    r['categories']=list(dict.fromkeys(chosen)) or allowed
+    assert isinstance(chosen,list) and all(isinstance(x,str) for x in chosen),'تصنيف غير صالح'
+    chosen=['ذكاء وحساب' if x=='منطق وألغاز' else x for x in chosen]
+    assert all(x in allowed for x in chosen),'تصنيف غير صالح'
+    policy=d.get('categoryPolicy','fixed')
+    assert policy in ('fixed','players'),'طريقة اختيار الفئة غير صالحة'
+    r['categoryPolicy']=policy
+    r['categoryCustomized']=bool(chosen)
+    # Logic is opt-in. In the rotating mode players may choose any category.
+    r['categories']=list(dict.fromkeys(chosen)) or (allowed if policy=='players' else [c for c in allowed if c!='ذكاء وحساب'])
+    r.update(categoryChooser=None,categoryUsed=set(),categoryRotation=None)
     r['seconds']=int(d.get('seconds',30 if mode=='closest' else 45))
     assert r['seconds'] in ([15,30,45,60] if mode=='closest' else [30,45,60,90]),'مدة غير صالحة'
     r['voteSeconds']=int(d.get('voteSeconds',30))
@@ -83,10 +91,15 @@ def setup(r,d):
     # Fractions keep merged-option points exact until display.
     for p in r['players'].values():p['score']=Fraction(0)
 
-def pick(r):
-    pool=[q for q in BANK[r['mode']] if q['category'] in r['categories'] and q['id'] not in r['seen']]
-    assert pool,'انتهت أسئلة التصنيفات المختارة'
-    # Vary categories and families within the selected question difficulty.
+# Default mixes favor football, history and Islamic knowledge, but do not
+# compromise the existing 80/10/10 difficulty queue or hard final.
+CULTURE_WEIGHT={'كرة القدم':35,'تاريخ وأحداث':20,'إسلاميات':16,'رياضة':7,
+                'جغرافيا':4,'الإمارات':3,'علوم وطبيعة':3,'فضاء':2,
+                'لغة وكلمات':1,'وقت وأرقام':1,'طبخ وضيافة':1,
+                'سفر ومواصلات':1,'تقنية':1,'تسوق':1,'طبيعة وبيئة':1}
+def pick(r, category=None):
+    pool=[q for q in BANK[r['mode']] if q['category'] in r['categories'] and q['id'] not in r['seen'] and (category is None or q['category']==category)]
+    assert pool,'انتهت أسئلة التصنيف المختار، اختر فئة أخرى'
     random.shuffle(pool)
     groups={}
     for q in pool:groups.setdefault(q['category'],[]).append(q)
@@ -94,23 +107,49 @@ def pick(r):
     pool=[];last=r['lastCategory']
     while groups:
         choices=[c for c in groups if c!=last] or list(groups)
-        cat=random.choice(choices);pool.append(groups[cat].pop());last=cat
+        weights=None if r.get('categoryCustomized') or category else [CULTURE_WEIGHT.get(c,1) for c in choices]
+        cat=random.choices(choices,weights=weights,k=1)[0]
+        pool.append(groups[cat].pop());last=cat
         if not groups[cat]:del groups[cat]
-    # Reserve globally using the same seven-day history as legacy games. Stable prompt keys
-    # avoid collisions even when the bank changes. Keep all candidates so no early exhaustion.
     pool=difficulty.prioritize(r,pool)
-    i=reserve([{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)])
+    def keys(q):
+        out=['prompt:'+q['text'].strip()]
+        # Related questions about the same final or club record share history,
+        # not just exact wording, even across the two games.
+        if q['family'].startswith('football-'):
+            out.append('culture-event:'+hashlib.sha256(q['explanation'].encode()).hexdigest()[:24])
+        return out
+    i=reserve([{'id':i,'keys':keys(q)} for i,q in enumerate(pool)])
     q=difficulty.selected(r,pool[i])
     r['seen'].add(q['id']);r['lastCategory']=q['category'];r['lastFamily']=q.get('family')
     return q
 
-def multiplier(r): return 2 if r['round']==r['maxRounds'] else 1
+def category_options(r):
+    final=difficulty.final_round(r)
+    possible={q['category'] for q in BANK[r['mode']] if q['id'] not in r['seen'] and (not final or q['difficulty']=='hard')}
+    return [c for c in r['categories'] if c in possible]
 
-def start(r):
+def choose_turn(r):
     assert r['phase'] in ('lobby','result') and r['round']<r['maxRounds'],'لا يمكن بدء الجولة'
     ids=[k for k,p in r['players'].items() if p['alive']]
     assert len(ids)>=MINIMUM[r['mode']],f"تحتاج {MINIMUM[r['mode']]} لاعبين على الأقل"
-    q=pick(r)
+    if r['categoryRotation'] is None:
+        r['categoryRotation']='host' if r['maxRounds']<len(ids) else 'players'
+    if r['categoryRotation']=='host':
+        chooser=r['host']
+    else:
+        unused=[k for k in ids if k not in r['categoryUsed']]
+        chooser=random.choice(unused or ids)
+    assert category_options(r),'انتهت الأسئلة المتاحة'
+    r.update(phase='category',categoryChooser=chooser,deadline=0,paused=False,remaining=0)
+
+def multiplier(r): return 2 if r['round']==r['maxRounds'] else 1
+
+def start(r,category=None):
+    assert r['phase'] in ('lobby','result','category') and r['round']<r['maxRounds'],'لا يمكن بدء الجولة'
+    ids=[k for k,p in r['players'].items() if p['alive']]
+    assert len(ids)>=MINIMUM[r['mode']],f"تحتاج {MINIMUM[r['mode']]} لاعبين على الأقل"
+    q=pick(r,category) if category is not None else pick(r)
     for p in r['players'].values():p['waiting']=False
     r.update(question=q,round=r['round']+1,phase='play',deadline=time.time()+r['seconds'],
              paused=False,remaining=0,answers={},votes={},options=[],roundIds=ids,risks=set(),points={},penalties=set())
@@ -186,7 +225,18 @@ def action(r,t,a,d):
     host=t==r['host'];phase=r['phase'];ids=r['roundIds'];mode=r['mode']
     if a=='state':return
     if a=='next':
-        assert host,'للقائد فقط';start(r)
+        assert host,'للقائد فقط'
+        if r['categoryPolicy']=='players':choose_turn(r)
+        else:start(r)
+    elif a=='chooseCategory':
+        assert phase=='category' and (t==r['categoryChooser'] or host),'ليس دورك لاختيار الفئة'
+        cat=d.get('category')
+        assert cat in category_options(r),'التصنيف غير متاح في هذه الجولة'
+        chooser=r['categoryChooser']
+        # Start only after a successful global reservation; retry another category if exhausted.
+        start(r,cat)
+        r['categoryUsed'].add(chooser)
+        r['categoryChooser']=None
     elif a=='startvote':
         assert mode=='compose' and host and phase=='discussion','للقائد فقط بعد النقاش'
         r.update(phase='vote',deadline=time.time()+r['voteSeconds'],paused=False,remaining=0)
@@ -254,6 +304,9 @@ def view(r,t):
              count=len(r['votes']) if phase=='vote' else len(r['answers']),total=len(r['roundIds']),
              submitted=t in r['answers'],voted=t in r['votes'],risk=t in r['risks'],riskUsed=t in r['riskUsed'],
              eligible=t in r['roundIds'],ranking=ranking,minimum=MINIMUM[r['mode']],multiplier=multiplier(r))
+    v.update(categoryPolicy=r['categoryPolicy'],categoryRotation=r['categoryRotation'])
+    if phase=='category':
+        v.update(categoryChooser=pid.get(r['categoryChooser']),categoryOptions=category_options(r))
     if 'question' in r:
         q=r['question']
         v.update(question=q['text'],category=q['category'],difficulty=q['difficulty'],unit=q.get('unit',''))

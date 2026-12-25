@@ -120,6 +120,40 @@ class QuizTests(unittest.TestCase):
         r=dict(mode='compose',round=0,maxRounds=1);difficulty.setup(r,'easy')
         with self.assertRaises(AssertionError):difficulty.prioritize(r,[{'difficulty':'easy'}])
         self.assertEqual(difficulty.prioritize(r,[{'difficulty':'easy'},{'difficulty':'hard'}]),[{'difficulty':'hard'}])
+    def test_category_turns_and_culture(self):
+        for mode in quiz.MODES:
+            for rounds,players in [(2,4),(4,4),(7,4)]:
+                r=game(mode,rounds=rounds,players=players)
+                quiz.setup(r,{'categoryPolicy':'players','seconds':30})
+                chosen=[]
+                for rnd in range(rounds):
+                    with patch.object(quiz,'reserve',side_effect=lambda c:c[0]['id']):
+                        quiz.action(r,'p0','next',{})
+                        self.assertEqual(r['phase'],'category')
+                        self.assertEqual(r['deadline'],0)
+                        self.assertEqual(r['round'],rnd)
+                        chooser=r['categoryChooser']
+                        chosen.append(chooser)
+                        v=quiz.view(r,chooser)
+                        self.assertEqual(v['categoryChooser'],str(list(r['players']).index(chooser)))
+                        self.assertIn('إسلاميات',v['categoryOptions'])
+                        outsider=next(x for x in r['players'] if x not in ('p0',chooser))
+                        with self.assertRaises(AssertionError):
+                            quiz.action(r,outsider,'chooseCategory',{'category':'إسلاميات'})
+                        quiz.action(r,chooser,'chooseCategory',{'category':'إسلاميات'})
+                        self.assertEqual(r['phase'],'play')
+                        self.assertEqual(r['question']['category'],'إسلاميات')
+                        if rnd+1==rounds:self.assertEqual(r['question']['difficulty'],'hard')
+                        r['phase']='result' if rnd+1<rounds else 'finished'
+                if rounds<players:self.assertEqual(chosen,['p0']*rounds)
+                else:self.assertEqual(len(set(chosen[:players])),players)
+            r=game(mode,rounds=1,players=4)
+            self.assertNotIn('ذكاء وحساب',r['categories'])
+            quiz.setup(r,{'categories':['ذكاء وحساب'],'seconds':30})
+            with patch.object(quiz,'reserve',side_effect=lambda c:c[0]['id']):quiz.start(r)
+            self.assertEqual(r['question']['category'],'ذكاء وحساب')
+            self.assertEqual(r['question']['difficulty'],'hard')
+
     def test_http_all_modes(self):
         http=ThreadingHTTPServer(('127.0.0.1',0),server.H)
         thread=threading.Thread(target=http.serve_forever,daemon=True);thread.start()

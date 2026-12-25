@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
 from storage import reserve
+import difficulty
 
 from quiz_bank import BANK
 MODES = ('closest', 'compose')
@@ -77,6 +78,7 @@ def setup(r,d):
     r['voteSeconds']=int(d.get('voteSeconds',30))
     assert r['voteSeconds'] in [15,30,45,60],'مدة تصويت غير صالحة'
     assert 1<=r['maxRounds']<=100,'عدد الجولات غير صالح'
+    if 'difficultyPreference' not in r:difficulty.setup(r,d.get('difficulty',difficulty.DEFAULT))
     r.update(paused=False,remaining=0,risks=set(),riskUsed=set(),votes={},options=[],roundIds=[],points={},penalties=set(),seen=set(),lastCategory=None,lastFamily=None)
     # Fractions keep merged-option points exact until display.
     for p in r['players'].values():p['score']=Fraction(0)
@@ -84,12 +86,11 @@ def setup(r,d):
 def pick(r):
     pool=[q for q in BANK[r['mode']] if q['category'] in r['categories'] and q['id'] not in r['seen']]
     assert pool,'انتهت أسئلة التصنيفات المختارة'
-    # Weighted difficulty without rigid predictable sequence; vary category and family.
-    difficulty=random.choices(['easy','medium','hard'],[30,50,20])[0]
+    # Vary categories and families within the selected question difficulty.
     random.shuffle(pool)
     groups={}
     for q in pool:groups.setdefault(q['category'],[]).append(q)
-    for g in groups.values():g.sort(key=lambda q:(q.get('family')!=r['lastFamily'],q['difficulty']==difficulty))
+    for g in groups.values():g.sort(key=lambda q:q.get('family')!=r['lastFamily'])
     pool=[];last=r['lastCategory']
     while groups:
         choices=[c for c in groups if c!=last] or list(groups)
@@ -97,8 +98,9 @@ def pick(r):
         if not groups[cat]:del groups[cat]
     # Reserve globally using the same seven-day history as legacy games. Stable prompt keys
     # avoid collisions even when the bank changes. Keep all candidates so no early exhaustion.
+    pool=difficulty.prioritize(r,pool)
     i=reserve([{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)])
-    q=pool[i]
+    q=difficulty.selected(r,pool[i])
     r['seen'].add(q['id']);r['lastCategory']=q['category'];r['lastFamily']=q.get('family')
     return q
 
@@ -134,7 +136,7 @@ def closest_result(r):
         r['details'][k]={'difference':str(diff) if diff is not None else None,'rank':rank,'risk':risk}
     finish(r)
 
-def start_vote(r):
+def prepare_discussion(r):
     # Fold equivalent made-up answers into anonymous shared options.
     options=[{'text':r['question']['answer'],'authors':[],'correct':True}]
     for k,a in r['answers'].items():
@@ -149,7 +151,7 @@ def start_vote(r):
     assert len(options)>=4,'خيارات السؤال غير كافية'
     random.shuffle(options)
     for i,o in enumerate(options):o['id']=str(i)
-    r.update(phase='vote',options=options,deadline=time.time()+r['voteSeconds'],paused=False,remaining=0)
+    r.update(phase='discussion',options=options,deadline=0,paused=False,remaining=0)
 
 def compose_points(r):
     """Pure scoring, also used when a host moderates/undoes an answer."""
@@ -176,7 +178,7 @@ def advance(r):
     ids=r['roundIds']
     if r['phase']=='play' and (time.time()>=r['deadline'] or all(k in r['answers'] for k in ids)):
         if r['mode']=='closest':closest_result(r)
-        else:start_vote(r)
+        else:prepare_discussion(r)
     if r['phase']=='vote' and (time.time()>=r['deadline'] or all(k in r['votes'] for k in ids)):
         recalc(r);finish(r)
 
@@ -185,6 +187,9 @@ def action(r,t,a,d):
     if a=='state':return
     if a=='next':
         assert host,'للقائد فقط';start(r)
+    elif a=='startvote':
+        assert mode=='compose' and host and phase=='discussion','للقائد فقط بعد النقاش'
+        r.update(phase='vote',deadline=time.time()+r['voteSeconds'],paused=False,remaining=0)
     elif a in ('pause','resume'):
         assert host and phase in ('play','vote'),'للقائد فقط أثناء الجولة'
         if a=='pause':
@@ -252,7 +257,7 @@ def view(r,t):
     if 'question' in r:
         q=r['question']
         v.update(question=q['text'],category=q['category'],difficulty=q['difficulty'],unit=q.get('unit',''))
-    if r['mode']=='compose' and phase=='vote':
+    if r['mode']=='compose' and phase in ('discussion','vote'):
         v['options']=[{'id':o['id'],'text':o['text'],'own':t in o['authors']} for o in r['options']]
     if phase in ('result','finished'):
         v.update(correct=q['answer'],explanation=q['explanation'],source=q['source'],

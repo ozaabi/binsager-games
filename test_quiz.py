@@ -3,7 +3,8 @@ from fractions import Fraction
 from unittest.mock import patch
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
-import quiz, server
+import quiz, server, difficulty, undercover, bara
+from collections import Counter
 
 def game(mode='closest',rounds=2,players=4):
     r=dict(host='p0',mode=mode,players={f'p{i}':dict(id=f'p{i}',name=f'Player {i}',alive=True,score=0) for i in range(players)},phase='lobby',round=0,maxRounds=rounds,answers={},deadline=0)
@@ -18,13 +19,13 @@ def ans(r,p,v):
 class QuizTests(unittest.TestCase):
     def test_bank(self):
         for m,bank in quiz.BANK.items():
-            self.assertEqual(len(bank),1000)
-            self.assertEqual(len(set(q['text'] for q in bank)),1000)
+            self.assertGreaterEqual(len(bank),1000)
+            self.assertEqual(len(set(q["text"] for q in bank)),len(bank))
             for q in bank:
                 self.assertTrue(q['explanation'])
                 if m=='closest':quiz.number(q['answer'])
                 else:
-                    r=game('compose');start(r,q);quiz.start_vote(r)
+                    r=game('compose');start(r,q);quiz.prepare_discussion(r)
                     self.assertGreaterEqual(len(r['options']),4,q['text'])
                     self.assertEqual(sum(o['correct'] for o in r['options']),1)
                     self.assertFalse(any(quiz.is_correct(q,o['text']) for o in r['options'] if not o['correct']))
@@ -56,12 +57,16 @@ class QuizTests(unittest.TestCase):
             with self.assertRaises(AssertionError):ans(r,'p0',answer)
         with self.assertRaises(AssertionError):ans(r,'p0','واحد اثنين ثلاثة أربعة خمسة ستة سبعة ثمانية تسعة عشرة احدعشر')
         ans(r,'p0','الإسكندرية');ans(r,'p1','اسكندريه');ans(r,'p2','الأقصر')
-        r['deadline']=time.time()-1;quiz.advance(r);self.assertEqual(r['phase'],'vote')
+        r['deadline']=time.time()-1;quiz.advance(r);self.assertEqual(r['phase'],'discussion');self.assertEqual(r['deadline'],0)
         opts=r['options'];same=next(o for o in opts if len(o['authors'])==2);correct=next(o for o in opts if o['correct']);fake=next(o for o in opts if not o['correct'] and not o['authors'])
         for k in r['players']:
             v=quiz.view(r,k)
             self.assertNotIn('correct',v);self.assertNotIn('answers',v)
             self.assertTrue(all('correct' not in o and 'authors' not in o for o in v['options']))
+        with self.assertRaises(AssertionError):quiz.action(r,'p1','startvote',{})
+        with self.assertRaises(AssertionError):quiz.action(r,'p0','vote',{'option':correct['id']})
+        quiz.advance(r);self.assertEqual(r['phase'],'discussion')
+        quiz.action(r,'p0','startvote',{});self.assertEqual(r['phase'],'vote');self.assertAlmostEqual(r['deadline'],time.time()+30,delta=1);self.assertIs(r['options'],opts)
         with self.assertRaises(AssertionError):quiz.action(r,'p0','vote',{'option':same['id']})
         for k,v in [('p0',correct),('p1',fake),('p2',same),('p3',same)]:quiz.action(r,k,'vote',{'option':v['id']})
         quiz.advance(r);self.assertEqual(r['phase'],'finished')
@@ -77,6 +82,44 @@ class QuizTests(unittest.TestCase):
             candidates=[{'id':1,'keys':['prompt:one']},{'id':2,'keys':['prompt:two']}]
             self.assertEqual(reserve(candidates),1);self.assertEqual(reserve(candidates),2)
             with self.assertRaises(ValueError):reserve(candidates)
+    def test_difficulty_distribution(self):
+        for mode in ('human','auto','undercover','bara','closest','compose'):
+            for preferred in difficulty.LEVELS:
+                r=dict(mode=mode,round=0,maxRounds=11)
+                difficulty.setup(r,preferred)
+                levels=[]
+                for i in range(11):
+                    r['round']=i
+                    pool=[{'difficulty':v} for v in difficulty.LEVELS]
+                    result=difficulty.prioritize(r,pool)
+                    q=difficulty.selected(r,result[0]);levels.append(q['difficulty'])
+                self.assertEqual(Counter(levels[:10]),Counter({v:8 if v==preferred else 1 for v in difficulty.LEVELS}))
+                if mode in difficulty.FIXED_ROUNDS:self.assertEqual(levels[-1],'hard')
+    def test_actual_selection_and_final(self):
+        for mode in ('human','auto','undercover','bara','closest','compose'):
+            if mode in quiz.MODES:r=game(mode,rounds=11)
+            else:r=dict(mode=mode,round=0,maxRounds=11,category=None)
+            for preferred in difficulty.LEVELS:
+                difficulty.setup(r,preferred);r['round']=0
+                selected_levels=[]
+                for i in range(11):
+                    r['round']=i
+                    if mode in quiz.MODES:
+                        r['seen']=set()
+                        with patch.object(quiz,'reserve',side_effect=lambda c:c[0]['id']):q=quiz.pick(r)
+                    elif mode=='undercover':
+                        with patch.object(undercover,'reserve',side_effect=lambda c:c[0]['id']):q=undercover.choose(r)
+                    elif mode=='bara':
+                        pool=difficulty.prioritize(r,bara.WORDS);q=difficulty.selected(r,pool[0])
+                    else:
+                        pool=difficulty.prioritize(r,server.deck()[::-1]);q=difficulty.selected(r,pool[0])
+                    selected_levels.append(q['difficulty'])
+                self.assertEqual(Counter(selected_levels[:10]),Counter({v:8 if v==preferred else 1 for v in difficulty.LEVELS}))
+                if mode in difficulty.FIXED_ROUNDS:self.assertEqual(selected_levels[-1],'hard')
+    def test_final_never_falls_back(self):
+        r=dict(mode='compose',round=0,maxRounds=1);difficulty.setup(r,'easy')
+        with self.assertRaises(AssertionError):difficulty.prioritize(r,[{'difficulty':'easy'}])
+        self.assertEqual(difficulty.prioritize(r,[{'difficulty':'easy'},{'difficulty':'hard'}]),[{'difficulty':'hard'}])
     def test_http_all_modes(self):
         http=ThreadingHTTPServer(('127.0.0.1',0),server.H)
         thread=threading.Thread(target=http.serve_forever,daemon=True);thread.start()
@@ -87,10 +130,10 @@ class QuizTests(unittest.TestCase):
             used=set()
             with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{'QUESTION_DB':d+'/test.db'}):
                 for mode in ('human','auto','undercover','bara','closest','compose'):
-                    h=req('create',name='Host',mode=mode,seconds=30,rounds=2)
+                    h=req('create',name='Host',mode=mode,seconds=30,rounds=2,difficulty='easy')
                     code=h['room'];self.assertRegex(code,r'^[1-9][0-9]{3}$');self.assertNotIn(code,used);used.add(code)
                     p=req('join',room=code,name='Player1');p2=req('join',room=code,name='Player2')
-                    v=req('next',room=code,token=h['token'])['state'];self.assertEqual(v['phase'],'play')
+                    v=req('next',room=code,token=h['token'])['state'];self.assertEqual(v['phase'],'play');self.assertEqual(v['difficultyPreference'],'easy')
                     p3=req('join',room=code,name='Player3');self.assertTrue(next(x for x in p3['state']['players'] if x['name']=='Player3')['waiting'])
                     again=req('join',room=code,name='player1');self.assertEqual(again['token'],p['token'])
                     self.assertFalse(any(x['id']==p['token'] for x in v['players']))

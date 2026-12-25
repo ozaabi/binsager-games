@@ -3,10 +3,12 @@ from pathlib import Path
 PAIRS=json.loads(Path(__file__).with_name('pairs.json').read_text())
 DB=os.getenv('QUESTION_DB','/tmp/question-history.sqlite3')
 from storage import reserve
+import difficulty
 def choose(r):
  pool=PAIRS[:];random.shuffle(pool);pool.sort(key=lambda p:p['category']==r.get('category'))
+ pool=difficulty.prioritize(r,pool)
  candidates=[{'id':p['id'],'keys':['pair:'+str(p['id'])]+list(dict.fromkeys('prompt:'+x.strip() for x in (p['a'],p['b'])))} for p in pool]
- selected=reserve(candidates);return next(p for p in pool if p['id']==selected)
+ selected=reserve(candidates);return difficulty.selected(r,next(p for p in pool if p['id']==selected))
 def pick_odd(ids,counts,completed,total):
  # The last third is unrestricted; earlier rounds favor unseen players.
  if completed >= total-(total+2)//3:
@@ -49,3 +51,4 @@ def view(r,t):
  if phase in ('result','finished'):v.update(voteResults={str(i):str(list(r['players']).index(r['votes'][k])) if k in r['votes'] else None for i,k in enumerate(r['players']) if k in active(r)},odd=str(list(r['players']).index(r['odd'])),major=r['pair']['a'],minor=r['pair']['b'],caught=r['caught'],oddTimeout=r.get('oddTimeout',False))
  v['penalized']=[str(i) for i,k in enumerate(r['players']) if (r['round'],k) in r['penalties']]
  return v
+

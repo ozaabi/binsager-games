@@ -1,6 +1,7 @@
 import undercover as u
 import bara as b
 import quiz
+import difficulty
 from storage import reserve
 import json, secrets, time, threading, random, re, os
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -88,6 +89,7 @@ class H(BaseHTTPRequestHandler):
      assert len(rooms)<9000,'الغرف ممتلئة، حاول لاحقاً'
      code=str(secrets.choice([i for i in range(1000,10000) if str(i) not in rooms]))
      t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover','bara',*quiz.MODES);r=dict(host=t,hostName=name,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[] )
+     difficulty.setup(r,d.get('difficulty',difficulty.DEFAULT))
      if mode in ('auto','undercover','bara',*quiz.MODES):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
      if mode in quiz.MODES:quiz.setup(r,d)
      rooms[code]=r
@@ -111,7 +113,7 @@ class H(BaseHTTPRequestHandler):
       elif r['mode']=='undercover':u.action(r,t,action,d)
       elif action=='next':
        assert t==r['host'] and r['phase'] in ('lobby','result'),'لا يمكن بدء الجولة';assert sum(p['alive'] for p in r['players'].values())>=2,'تحتاج لاعبين على الأقل';
-       pool=deck()[::-1]; selected=reserve([{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)]);r['question']=pool[selected];r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False
+       pool=difficulty.prioritize(r,deck()[::-1]); selected=reserve([{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)]);r['question']=difficulty.selected(r,pool[selected]);r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False
       elif action=='answer':
        assert r['phase']=='play','انتهت الجولة';a=str(d.get('answer','')).strip()[:100];assert a,'اكتب إجابة'
        if t==r['host'] and r['mode']=='human':assert valid_word(a),'إجابة القائد يجب أن تكون كلمة واحدة';assert not r['leaderAnswer'],'تم الإرسال';r['leaderAnswer']=a
@@ -121,7 +123,7 @@ class H(BaseHTTPRequestHandler):
        if r['phase']!='lobby' and sum(x['alive'] for x in players)<=1:r['phase']='finished'
       elif action!='state':raise ValueError('طلب غير معروف')
     r['lastSeen']=time.time()
-    v=view(r,t); # never expose authentication tokens of other players
+    v=view(r,t);v['difficultyPreference']=r['difficultyPreference']; # never expose authentication tokens of other players
     ids={p['id']:str(i) for i,p in enumerate(v['players'])};v['players']=[dict(p,id=ids[p['id']]) for p in v['players']];v['me']=ids.get(t,'host');
     if 'answers' in v:v['answers']={ids[k]:a for k,a in v['answers'].items()}
     self.reply(dict(room=code,token=t,state=v))

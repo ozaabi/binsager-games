@@ -7,7 +7,7 @@
 Create a private Google Sheet, open Extensions > Apps Script, paste GoogleAppsScript.gs. In Project Settings > Script Properties set SHEET_ID (from spreadsheet URL) and GAME_SECRET (random long secret). Deploy as Web app, execute as Me, access Anyone. In Render set GAME_SHEETS_URL to /exec URL and GAME_SHEETS_SECRET to same secret. Never commit secret. Both games reserve exact prompt text for 7 days; pairs also reserve pair ID. No player data is sent. Without both settings local SQLite is used and is not persistent on free Render. If configured but remote fails, rounds fail closed. Question bank remains JSON; editing in Sheets is not implemented.
 
 
-## Binsager Games V6.0 — 25 December 2026
+## Binsager Games V6.1 — 25 December 2026
 - Five games (six modes including human/electronic leaders). Existing three games retain their scoring and game flows; all new rooms use a unique 4-digit numeric code (1000–9999). Rooms are held in memory as before; inactive rooms expire after 24 hours.
 - Two server-side quiz games: closest numerical estimate and authored answer/choice voting.
 - 1,000 distinct prompts per new game evaluated deterministically from curated facts and original scenario/riddle templates. Sources include IUPAC, NASA, World Bank, UN geographic names, NIST, and the UAE government. The question bank includes generated arithmetic scenarios, not 2,000 independently sourced trivia facts; the reference for computed scenarios is the calculation and relevant educational source. Some geographic and vocabulary prompts share a theme. Data snapshots are explicitly dated or approximate where appropriate. New prompts can be added in `quiz_bank.py`.
@@ -15,3 +15,8 @@ Create a private Google Sheet, open Extensions > Apps Script, paste GoogleAppsSc
 - Host-only pause/resume, custom rounds/timers/categories, late joins enter next round with 0, rejoin by same room/name, host moderation and leaderboard. The existing same-name recovery trust model is retained; use the game with trusted family/friends. No new Google Sheet columns or environment variables. Existing storage keys reserve prompt text for 7 days globally; if Google Apps Script is configured but unavailable, starting a round fails closed. With only SQLite on free Render, reservation history is not durable across restarts.
 - Local checks: `python -m unittest -v test_quiz`; `python server.py` then open `http://localhost:8080`. Python 3.10+. Dockerfile uses 3.12. Do not add extra instances while rooms are in memory.
 - Deploy: upload all seven V6 patch files (Dockerfile, server.py, index.html, quiz.py, quiz_bank.py, test_quiz.py, README.md) together on main. Keep all other files unchanged. Render auto-deploys when configured. No secrets in this patch.
+
+## V6.1
+- كل الألعاب: اختيار الصعوبة قبل إنشاء الغرفة (سهل/متوسط/صعب؛ الافتراضي صعب). كل عشر جولات عادية تستهدف 8 من المستوى المختار و1 من كل مستوى آخر بترتيب عشوائي. عند نفاد أسئلة المستوى المستهدف، تستخدم أسئلة غير مكررة من أقرب مستوى متاح.
+- الجولة الأخيرة في الألعاب ذات عدد جولات محدد صعبة حصراً؛ عند نفاد الأسئلة الصعبة المتاحة لا تُستبدل بسؤال أسهل. لا تجاوب مثلي تنتهي بالإقصاء، دون جولة أخيرة محددة سلفاً. لا تغيير لنظام النقاط.
+- ألّف وجاوب: مرحلة نقاش مفتوحة بعد إرسال الإجابات، ثم يبدأ القائد التصويت يدوياً.

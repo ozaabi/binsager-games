@@ -279,3 +279,31 @@ generate('closest',1000)
 generate('compose',1000)
 for bank in BANK.values():
     assert len(bank)==len({q['id'] for q in bank})==1000
+
+# V6.1: ensure every selectable category has a genuine hard-question pool,
+# including UAE and language-only matches. These are original, self-contained
+# challenges; all numeric answers can be verified directly from the explanation.
+for i in range(1,25):
+    price=135+17*i; quantity=3+i%6; discount=10+5*(i%4); fee=8+2*i
+    # Avoid rounding ambiguity, use a whole-number discounted subtotal.
+    price=20*(price//20); subtotal=price*quantity; total=subtotal*(100-discount)//100+fee
+    numeric_pair('الإمارات','hard',
+      f'في سوق بالإمارات، اشترى شخص {quantity} قطع بسعر {price} درهماً للقطعة. حصل على خصم {discount}٪ على البضاعة ثم دفع {fee} درهماً للتوصيل. كم دفع بالدرهم؟',
+      total,'درهم',f'{quantity} × {price} × {(100-discount)/100:g} + {fee} = {total}.',MATH,'uae-bazaar')
+    rest=5+i%9
+    # Fixed exact integer distance by choosing speed in multiples of 20.
+    speed=60+20*(i%5); minutes=15+3*i; distance=speed*minutes//60
+    numeric_pair('الإمارات','hard',
+      f'في رحلة داخل الإمارات تحركت سيارة بسرعة ثابتة {speed} كم/س لمدة {minutes} دقيقة، ثم توقفت {rest} دقائق. كم كيلومتراً قطعت؟',
+      distance,'كم',f'المسافة = {speed} × {minutes} ÷ 60 = {distance} كم؛ التوقف لا يضيف مسافة.',MATH,'uae-trip')
+for word in ['استقلال','استغفار','استقبال','استبدال','مستشفى','مستقبل','مستكشف','مستطيل','مستقيم','مستودع','مستشار','مستثمر','استنتاج','استدلال','استكشاف','استعداد','اجتماعات','احتمالات','ابتكارات','استفسار','استعمال','استقرار','استمرار','استرجاع','استحسان','استخراج','استبعاد','استحضار','استنساخ','استحكام']:
+    counts={c:word.count(c) for c in set(word)}
+    repeated=sorted(c for c,n in counts.items() if n>1)
+    n=len(counts)
+    tell('لغة وكلمات','hard',f'كم حرفاً مختلفاً في كلمة «{word}» (احسب الحرف المتكرر مرة واحدة، والألف بصورها كما هي مكتوبة)؟',str(n),num_options(n),f'الحروف المختلفة: {"، ".join(sorted(counts))}؛ عددها {n}.',MATH,'distinct-letters')
+# Stable additional hard space challenges for custom categories.
+for i in range(1,13):
+    speed=12+i; hours=3+i%7; minutes=15*(1+i%3); n=speed*(hours*3600+minutes*60)
+    tell('فضاء','hard',f'مسبار افتراضي يسير في الفضاء بسرعة ثابتة {speed} كم/ث لمدة {hours} ساعات و{minutes} دقيقة. كم كيلومتراً يقطع؟',str(n),num_options(n),f'{speed} × ({hours} × 3600 + {minutes} × 60) = {n} كم.',MATH,'probe-distance')
+for q in ['closest','compose']:
+    assert len(BANK[q])==len({x['id'] for x in BANK[q]})

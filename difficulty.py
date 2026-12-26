@@ -3,7 +3,7 @@ import random
 
 LEVELS = ('easy', 'medium', 'hard')
 DEFAULT = 'hard'
-FIXED_ROUNDS = ('undercover', 'bara', 'closest', 'compose')
+FIXED_ROUNDS = ('undercover', 'bara', 'closest', 'compose', 'falcon')
 
 def setup(room, preference=DEFAULT):
     assert preference in LEVELS, 'مستوى الصعوبة غير صالح'

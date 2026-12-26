@@ -2,6 +2,7 @@ import undercover as u
 import bara as b
 import quiz
 import difficulty
+import falcon, league, projection
 from storage import reserve
 import json, secrets, time, threading, random, re, os
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -36,6 +37,7 @@ def deck():
   if not groups[k]:del groups[k]
  return out[::-1]
 def advance(r):
+ if r['mode']=='falcon':return falcon.advance(r)
  if r['mode'] in quiz.MODES:return quiz.advance(r)
  if r['mode']=='bara':return b.advance(r)
  if r['mode']=='undercover':return u.advance(r)
@@ -64,6 +66,7 @@ def advance(r):
  r['phase']='finished' if sum(p['alive'] for p in r['players'].values())<=1 else 'result'
 
 def view(r,t):
+ if r['mode']=='falcon':return falcon.view(r,t)
  if r['mode'] in quiz.MODES:return quiz.view(r,t)
  if r['mode']=='bara':return b.view(r,t)
  if r['mode']=='undercover':return u.view(r,t)
@@ -73,25 +76,42 @@ def view(r,t):
 class H(BaseHTTPRequestHandler):
  def reply(self,x,status=200):
   b=json.dumps(x,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(b)
+ def content(self,b,mime):
+  self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(b)
  def do_GET(self):
-  if self.path.split('?')[0]=='/':
-   b=Path(__file__).with_name('index.html').read_bytes();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.end_headers();self.wfile.write(b)
+  path=self.path.split('?')[0]
+  if path in ('/','/display'):
+   self.content(Path(__file__).with_name('index.html' if path=='/' else 'display.html').read_bytes(),'text/html; charset=utf-8')
+  elif path=='/version':self.reply({'version':'7.0-rc1','games':6})
+  elif re.fullmatch(r'/falcon-image/[A-Za-z0-9_-]{32}',path):
+   nonce=path.rsplit('/',1)[1];data=None
+   with lock:
+    for r in rooms.values():
+     if r.get('imageNonce')==nonce and r['mode']=='falcon' and r['phase'] in ('play','result','finished'):
+      data=(falcon.ROOT/r['question']['file']).read_bytes();break
+   if data is None:self.reply({'error':'غير موجود'},404)
+   else:self.content(data,'image/jpeg')
   else:self.reply({'error':'غير موجود'},404)
  def do_POST(self):
   try:
-   n=int(self.headers.get('Content-Length',0)); assert n<=8192
+   n=int(self.headers.get('Content-Length',0)); assert 0<n<=8192
    d=json.loads(self.rfile.read(n)); action=d['action']; name=str(d.get('name','')).strip()[:40]; t=d.get('token',''); code=d.get('room','').upper()
    with lock:
+    if action=='display':
+     r=rooms.get(code);assert r,'الغرفة غير موجودة';advance(r);self.reply({'room':code,'state':projection.view(r)});return
     if action=='create':
      assert name,'اكتب اسمك'
      for old in list(rooms):
       if time.time()-rooms[old].get('lastSeen',time.time())>86400:del rooms[old]
      assert len(rooms)<9000,'الغرف ممتلئة، حاول لاحقاً'
      code=str(secrets.choice([i for i in range(1000,10000) if str(i) not in rooms]))
-     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover','bara',*quiz.MODES);r=dict(host=t,hostName=name,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[] )
+     t=secrets.token_urlsafe(24);mode=d.get('mode');assert mode in ('human','auto','undercover','bara','falcon','league',*quiz.MODES);r=dict(host=t,hostName=name,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[] )
      difficulty.setup(r,d.get('difficulty',difficulty.DEFAULT))
-     if mode in ('auto','undercover','bara',*quiz.MODES):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
+     if mode in ('auto','undercover','bara','falcon','league',*quiz.MODES):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
      if mode in quiz.MODES:quiz.setup(r,d)
+     elif mode=='falcon':falcon.setup(r,d)
+     elif mode=='league':
+      r['league']=league.validate(d);r['league']['names']={t:name};league.configure(r)
      rooms[code]=r
     else:
      r=rooms.get(code);assert r,'الغرفة غير موجودة';advance(r)
@@ -102,13 +122,44 @@ class H(BaseHTTPRequestHandler):
       if key(r.get('hostName',''))==key(name):existing=r['host']
       if existing:t=existing
       else:
-       assert len(r['players'])<(quiz.MAXIMUM[r['mode']] if r['mode'] in quiz.MODES else 100),'الغرفة ممتلئة';t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0,waiting=r['phase'] not in (('lobby',) if r['mode'] in quiz.MODES else ('lobby','result')))
+       l=r.get('league')
+       limit=min(league.MAXIMUM[m] for m in l['games']) if l else (quiz.MAXIMUM[r['mode']] if r['mode'] in quiz.MODES else falcon.MAXIMUM if r['mode']=='falcon' else 100)
+       assert len(r['players'])<limit,'الغرفة ممتلئة'
+       assert not (l and l['index'] in l['results'] and l['index']==len(l['games'])-1),'انتهى الدوري'
+       t=secrets.token_urlsafe(24);r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0,waiting=r['phase'] not in (('lobby',) if r['mode'] in (*quiz.MODES,'falcon') else ('lobby','result')))
+       if l:
+        l['names'][t]=name
+        if l['roster'] is not None:r['players'][t].update(alive=False,waiting=True,leagueWaiting=True)
+
      else:
       assert t==r['host'] or t in r['players'],'غير مصرح'
-      if r['mode'] not in quiz.MODES and action=='next' and t==r['host'] and r['phase'] in ('lobby','result'):
-       for p in r['players'].values():p['waiting']=False
+      l=r.get('league')
+      if l and action!='state':
+       assert l['index'] not in l['results'],'تم اعتماد النتيجة'
+       assert t not in l['withdrawn'],'لقد انسحبت من الدوري'
+       if action=='leagueNext':
+        assert t==r['host'],'للقائد فقط';assert d.get('stage')==l['index'],'نتيجة مرحلة مختلفة';league.next_game(r);action='state'
+       elif action=='leagueSkip':
+        assert t==r['host'],'للقائد فقط';assert d.get('stage')==l['index'],'مرحلة مختلفة';league.skip_game(r);action='state'
+       elif action=='withdraw':
+        assert t!=r['host'],'لا يمكن للقائد الانسحاب';assert t in r['players'],'غير مصرح'
+        l['withdrawn'].add(t)
+        # Keep active turn state intact until the timed round ends.
+        if r['phase'] in ('lobby','result','category','finished'):r['players'][t]['alive']=False
+        action='state'
+       elif action=='next' and t==r['host'] and r['phase'] in ('lobby','result'):
+        for k in l['withdrawn']:r['players'][k]['alive']=False
+        if l['roster'] is None:
+         minimum=max(league.MINIMUM[m] for m in l['games'][l['index']:])
+         assert sum(p['alive'] for p in r['players'].values())>=minimum,f'تحتاج {minimum} لاعبين على الأقل للدوري'
+      start_stage=bool(l and l['roster'] is None and action=='next' and t==r['host'] and r['phase']=='lobby')
+      kick_id=list(r['players'])[int(d['player'])] if l and action=='kick' and str(d.get('player','')).isdigit() and int(d['player'])<len(r['players']) else None
+      if r['mode'] not in (*quiz.MODES,'falcon') and action=='next' and t==r['host'] and r['phase'] in ('lobby','result'):
+       for p in r['players'].values():
+        if not p.get('leagueWaiting'):p['waiting']=False
       if action in ('answer','vote','guess') and t in r['players']:assert not r['players'][t].get('waiting'),'انتظر الجولة التالية'
-      if r['mode'] in quiz.MODES:quiz.action(r,t,action,d)
+      if r['mode']=='falcon':falcon.action(r,t,action,d)
+      elif r['mode'] in quiz.MODES:quiz.action(r,t,action,d)
       elif r['mode']=='bara':b.action(r,t,action,d)
       elif r['mode']=='undercover':u.action(r,t,action,d)
       elif action=='next':
@@ -122,8 +173,12 @@ class H(BaseHTTPRequestHandler):
        assert t==r['host'],'غير مصرح';assert r['phase']!='finished','انتهت اللعبة';idx=int(d.get('player',-1));players=list(r['players'].values());assert 0<=idx<len(players),'لاعب غير موجود';p=players[idx];assert p['id']!=t and p['alive'],'لا يمكن طرد اللاعب';p['alive']=False;p['out']=r['round'];p['reason']='استبعاد بقرار القائد';
        if r['phase']!='lobby' and sum(x['alive'] for x in players)<=1:r['phase']='finished'
       elif action!='state':raise ValueError('طلب غير معروف')
+      if start_stage:league.freeze_roster(r)
+      if kick_id and not r['players'][kick_id]['alive']:l['withdrawn'].add(kick_id)
     r['lastSeen']=time.time()
-    v=view(r,t);v['difficultyPreference']=r['difficultyPreference']; # never expose authentication tokens of other players
+    v=view(r,t);v['difficultyPreference']=r['difficultyPreference'];v['serverNow']=time.time();
+    if 'league' in r:v['league']=league.view(r)
+     # never expose authentication tokens of other players
     ids={p['id']:str(i) for i,p in enumerate(v['players'])};v['players']=[dict(p,id=ids[p['id']]) for p in v['players']];v['me']=ids.get(t,'host');
     if 'answers' in v:v['answers']={ids[k]:a for k,a in v['answers'].items()}
     self.reply(dict(room=code,token=t,state=v))

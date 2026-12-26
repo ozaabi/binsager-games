@@ -1,0 +1,426 @@
+[
+  {
+    "id": "dd4bbac386a8464b9604b3507503c71e",
+    "file": "dd4bbac386a8464b9604b3507503c71e.jpg",
+    "category": "معالم الإمارات",
+    "difficulty": "easy",
+    "answer": "برج خليفة",
+    "aliases": [
+      "برج الخليفة",
+      "برج دبي",
+      "Burj Khalifa"
+    ],
+    "prompt": "ما اسم أطول برج ظاهر في الأفق؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_Dubai_UAE_%2814159904937%29.jpg",
+    "credit": "Gary Bembridge · CC BY 2.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "id": "569ccdd99ae94b508a306eb1de643584",
+    "file": "569ccdd99ae94b508a306eb1de643584.jpg",
+    "category": "معالم الإمارات",
+    "difficulty": "hard",
+    "answer": "برواز دبي",
+    "aliases": [
+      "إطار دبي",
+      "دبي فريم",
+      "Dubai Frame"
+    ],
+    "prompt": "ما اسم المعلم المستطيل في هذه الصورة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:190410_Dubai_Frame.jpg",
+    "credit": "Rennboot · CC BY 3.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  {
+    "id": "7f916524d6a247b0aef7679edc093448",
+    "file": "7f916524d6a247b0aef7679edc093448.jpg",
+    "category": "معالم الإمارات",
+    "difficulty": "medium",
+    "answer": "جبل حفيت",
+    "aliases": [
+      "حفيت",
+      "جبل حفيت العين",
+      "Jebel Hafeet"
+    ],
+    "prompt": "ما اسم هذا الجبل القريب من مدينة العين؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Jebel_Hafeet_-_Aerial_View.jpg",
+    "credit": "Nicolascornet · CC BY-SA 4.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "ed900bbeaf944533b1a9ecbc5210c612",
+    "file": "ed900bbeaf944533b1a9ecbc5210c612.jpg",
+    "category": "معالم الإمارات",
+    "difficulty": "easy",
+    "answer": "نخلة جميرا",
+    "aliases": [
+      "نخلة الجميرا",
+      "جزيرة نخلة جميرا",
+      "Palm Jumeirah"
+    ],
+    "prompt": "ما اسم الجزيرة الاصطناعية في الصورة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:ISS-47_Palm_Jumeirah%2C_Dubai.jpg",
+    "credit": "NASA / Tim Kopra · Public domain · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "97b819695b14497ca050d6a6ad699456",
+    "file": "97b819695b14497ca050d6a6ad699456.jpg",
+    "category": "شوارع ومناطق",
+    "difficulty": "medium",
+    "answer": "دوار الساعة في ديرة",
+    "aliases": [
+      "دوار الساعة",
+      "برج الساعة",
+      "ساعة ديرة",
+      "دوار ساعة دبي",
+      "Deira Clocktower"
+    ],
+    "prompt": "ما اسم هذا الدوار؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Deira_Clocktower.jpg",
+    "credit": "Iwona Rege · CC BY-SA 4.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "eb9e04d884af4acbad17cb341d50a644",
+    "file": "eb9e04d884af4acbad17cb341d50a644.jpg",
+    "category": "شوارع ومناطق",
+    "difficulty": "hard",
+    "answer": "شارع الشيخ زايد",
+    "aliases": [
+      "شارع زايد",
+      "طريق الشيخ زايد",
+      "شارع الشيخ زايد دبي",
+      "Sheikh Zayed Road"
+    ],
+    "prompt": "ما اسم الشارع الرئيسي الظاهر في الصورة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Sheikh_Zayed_Road%2C_Dubai%2C_UAE.jpg",
+    "credit": "GinaD · CC BY-SA 3.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "9b2a43145eec44c0af99feb32d6340fa",
+    "file": "9b2a43145eec44c0af99feb32d6340fa.jpg",
+    "category": "شوارع ومناطق",
+    "difficulty": "hard",
+    "answer": "كورنيش أبوظبي",
+    "aliases": [
+      "كورنيش ابوظبي",
+      "كورنيش أبو ظبي",
+      "كورنيش العاصمة",
+      "Abu Dhabi Corniche"
+    ],
+    "prompt": "ما اسم الواجهة البحرية التي التقطت منها الصورة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Corniche_%40_Abu_Dhabi_%2815857967099%29.jpg",
+    "credit": "Guilhem Vellut · CC BY 2.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "id": "739a742177a341dc8cb53d7eeeab9b31",
+    "file": "739a742177a341dc8cb53d7eeeab9b31.jpg",
+    "category": "الإمارات قديماً",
+    "difficulty": "hard",
+    "answer": "دبي",
+    "aliases": [
+      "مدينة دبي",
+      "Dubai"
+    ],
+    "prompt": "أي مدينة إماراتية يظهر ميناؤها أثناء أعمال التطوير في يناير 1960؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Dubai_Harbour_Improvement_Works.jpg",
+    "credit": "The National Archives UK, CO 1069/675 · No known copyright restrictions · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://www.flickr.com/commons/usage/"
+  },
+  {
+    "id": "f9bb920886e84182a15273cd414a6208",
+    "file": "f9bb920886e84182a15273cd414a6208.jpg",
+    "category": "الإمارات قديماً",
+    "difficulty": "hard",
+    "answer": "أبوظبي",
+    "aliases": [
+      "أبو ظبي",
+      "ابوظبي",
+      "مدينة أبوظبي",
+      "Abu Dhabi"
+    ],
+    "prompt": "أي مدينة إماراتية يظهر كورنيشها في صورة منشورة عام 2006؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Abu_Dhabi_Corniche.jpg",
+    "credit": "Johnaudie · Public domain · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "6648126dd0bb4f49a3daa37a7c924c8c",
+    "file": "6648126dd0bb4f49a3daa37a7c924c8c.jpg",
+    "category": "شوارع ومناطق",
+    "difficulty": "hard",
+    "answer": "جزر العالم",
+    "aliases": [
+      "جزر العالم دبي",
+      "The World Islands",
+      "ذا وورلد"
+    ],
+    "prompt": "ما اسم مجموعة الجزر الاصطناعية الشبيهة بخريطة العالم في هذا الجزء من صورة فضائية؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Dubaiworld.jpg",
+    "credit": "NASA Earth Observatory / Jesse Allen · Public domain · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "49d5eaa826e9463493fc4361800e94a2",
+    "file": "49d5eaa826e9463493fc4361800e94a2.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "easy",
+    "answer": "قلم رصاص",
+    "aliases": [
+      "قلم الرصاص",
+      "رصاص",
+      "قلم خشبي",
+      "قلم رصاصة",
+      "pencil"
+    ],
+    "prompt": "ما هذا الشيء المقرّب؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Pencil_Tip_Macro.jpg",
+    "credit": "TJ Cosgrove · CC BY-SA 4.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "db6cf3a3e5c742fc87a74ac0443b7e82",
+    "file": "db6cf3a3e5c742fc87a74ac0443b7e82.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "medium",
+    "answer": "فرشاة أسنان",
+    "aliases": [
+      "فرشاة الأسنان",
+      "فرشة أسنان",
+      "فرشاة سنان",
+      "فرشة السنان",
+      "toothbrush"
+    ],
+    "prompt": "ما هذا الشيء المقرّب؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Toothbrush_20050716_004.jpg",
+    "credit": "Jonas Bergsten · Public domain · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "5eda99e8d52946b7a03f607254314b5e",
+    "file": "5eda99e8d52946b7a03f607254314b5e.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "hard",
+    "answer": "سحاب الملابس",
+    "aliases": [
+      "سحاب",
+      "سوستة",
+      "سوسته",
+      "سستة",
+      "زمام منزلق",
+      "زيبر",
+      "zipper"
+    ],
+    "prompt": "ما هذا الشيء المقرّب؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Macro_YKK_Zipper.jpg",
+    "credit": "Jorgebarrios · CC BY-SA 3.0 · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "0fb72dc42aca45a9a480174b2a1370b2",
+    "file": "0fb72dc42aca45a9a480174b2a1370b2.jpg",
+    "category": "سيارات",
+    "difficulty": "hard",
+    "answer": "تويوتا لاند كروزر",
+    "aliases": [
+      "لاندكروزر",
+      "لاند كروزر",
+      "لاند كروزر 300",
+      "استيشن",
+      "ستيشن",
+      "Toyota Land Cruiser",
+      "Land Cruiser"
+    ],
+    "prompt": "ما طراز السيارة من جزء المقدمة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Toyota_LAND_CRUISER_ZX_%283DA-FJA300W-GMUZY%29_front.jpg",
+    "credit": "Tokumeigakarinoaoshima · CC BY-SA 4.0 · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "270e0a21e9974ac8a9ccde6003c1b9b6",
+    "file": "270e0a21e9974ac8a9ccde6003c1b9b6.jpg",
+    "category": "سيارات",
+    "difficulty": "hard",
+    "answer": "نيسان باترول",
+    "aliases": [
+      "باترول",
+      "بترول",
+      "نيسان باترول واي 62",
+      "Nissan Patrol",
+      "Patrol"
+    ],
+    "prompt": "ما طراز السيارة من جزء المقدمة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Nissan_Patrol_Y62_2020.jpg",
+    "credit": "Dxbma · CC BY-SA 4.0 · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "f58da2c27c194a389ed226c4e98c7160",
+    "file": "f58da2c27c194a389ed226c4e98c7160.jpg",
+    "category": "سيارات",
+    "difficulty": "medium",
+    "answer": "مرسيدس جي كلاس",
+    "aliases": [
+      "جي كلاس",
+      "جي كلاس مرسيدس",
+      "جي واجن",
+      "جي واغن",
+      "G class",
+      "G wagon",
+      "مرسيدس G500",
+      "G500"
+    ],
+    "prompt": "ما طراز السيارة من جزء المقدمة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G500_%28W463%29_front.jpg",
+    "credit": "Tokumeigakarinoaoshima · CC BY-SA 4.0 · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "75ae8aa99cca4870aecdd61de4cff2e4",
+    "file": "75ae8aa99cca4870aecdd61de4cff2e4.jpg",
+    "category": "خرائط",
+    "difficulty": "easy",
+    "answer": "الإمارات العربية المتحدة",
+    "aliases": [
+      "الامارات",
+      "دولة الإمارات",
+      "الإمارات العربية",
+      "UAE",
+      "United Arab Emirates"
+    ],
+    "prompt": "خريطة أي دولة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:BlankMap-UAE2.92.PNG",
+    "credit": "Shinas · Public domain · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "72e9342dafa1412a98cee17ce72c40dc",
+    "file": "72e9342dafa1412a98cee17ce72c40dc.jpg",
+    "category": "خرائط",
+    "difficulty": "medium",
+    "answer": "سلطنة عمان",
+    "aliases": [
+      "عمان",
+      "عُمان",
+      "Oman"
+    ],
+    "prompt": "خريطة أي دولة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Oman-map-blank.png",
+    "credit": "CIA World Factbook (blank adaptation) · Public domain · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "549482840a604846b92a4fb6875c9a86",
+    "file": "549482840a604846b92a4fb6875c9a86.jpg",
+    "category": "خرائط",
+    "difficulty": "hard",
+    "answer": "قطر",
+    "aliases": [
+      "دولة قطر",
+      "Qatar"
+    ],
+    "prompt": "خريطة أي دولة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Qatar_governorates_blank.png",
+    "credit": "Golbez · CC BY-SA 3.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "15551de5fa8342a2aed0648bbc48c824",
+    "file": "15551de5fa8342a2aed0648bbc48c824.jpg",
+    "category": "خرائط",
+    "difficulty": "hard",
+    "answer": "الشارقة",
+    "aliases": [
+      "إمارة الشارقة",
+      "شارقة",
+      "Sharjah"
+    ],
+    "prompt": "ما الإمارة المميزة باللون في الخريطة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Map_of_Sharjah_blank.svg",
+    "credit": "NordNordWest / Ex13 · CC BY-SA 3.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "d8cabe2832854e079bdddcb4f2e7c029",
+    "file": "d8cabe2832854e079bdddcb4f2e7c029.jpg",
+    "category": "خرائط",
+    "difficulty": "medium",
+    "answer": "أبوظبي",
+    "aliases": [
+      "أبو ظبي",
+      "إمارة أبوظبي",
+      "إمارة أبو ظبي",
+      "Abu Dhabi"
+    ],
+    "prompt": "ما الإمارة المميزة باللون في الخريطة؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Map_of_Abu_Dhabi_blank.svg",
+    "credit": "NordNordWest / Ex13 · CC BY-SA 3.0 · تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "a1764c53978a4916a09ba181401329d9",
+    "file": "a1764c53978a4916a09ba181401329d9.jpg",
+    "category": "شعارات ناقصة",
+    "difficulty": "medium",
+    "answer": "أديداس",
+    "aliases": [
+      "اديداس",
+      "أديدز",
+      "adidas"
+    ],
+    "prompt": "ما العلامة التجارية صاحبة هذا الشعار الناقص؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Adidas_trefoil_logo.svg",
+    "credit": "Adidas AG · Public domain · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "e3c3829afdf148608f823b988fb0ebd2",
+    "file": "e3c3829afdf148608f823b988fb0ebd2.jpg",
+    "category": "شعارات ناقصة",
+    "difficulty": "easy",
+    "answer": "نايك",
+    "aliases": [
+      "نايكي",
+      "Nike"
+    ],
+    "prompt": "ما العلامة التجارية صاحبة هذا الشعار الناقص؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Logo_NIKE.svg",
+    "credit": "Nike · Public domain · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "52a0e6c1823045f6ab96c937a33b8ff3",
+    "file": "52a0e6c1823045f6ab96c937a33b8ff3.jpg",
+    "category": "شعارات ناقصة",
+    "difficulty": "hard",
+    "answer": "ماستركارد",
+    "aliases": [
+      "ماستر كارد",
+      "Mastercard",
+      "ماستر كارت"
+    ],
+    "prompt": "ما العلامة التجارية صاحبة هذا الشعار القديم بعد إخفاء الاسم؟",
+    "source": "https://commons.wikimedia.org/wiki/File:MasterCard_logo.png",
+    "credit": "MasterCard Incorporated · Public domain · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+    "id": "292030a473774b97b9e216c805ac9094",
+    "file": "292030a473774b97b9e216c805ac9094.jpg",
+    "category": "شعارات ناقصة",
+    "difficulty": "hard",
+    "answer": "بلوتوث",
+    "aliases": [
+      "بلوتوث",
+      "بلوتوس",
+      "Bluetooth"
+    ],
+    "prompt": "ما اسم التقنية صاحبة هذا الرمز الناقص؟",
+    "source": "https://commons.wikimedia.org/wiki/File:Bluetooth_Figure_Mark_Logo.svg",
+    "credit": "Bluetooth SIG · CC0 · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+]

@@ -65,7 +65,7 @@ def start(r, category=None):
     for k in ids:r['players'][k]['waiting']=False
     r.update(phase='play',round=r['round']+1,question=q,deadline=time.time()+30,
              paused=False,remaining=0,roundIds=ids,attempts={},solved={},points={},
-             imageNonce=secrets.token_urlsafe(24),lastAttempt={})
+             imageNonce=secrets.token_urlsafe(24))
 
 def advance(r):
     if r['phase']!='play' or r['paused'] or time.time()<r['deadline']:return
@@ -103,17 +103,14 @@ def action(r,t,a,d):
             assert r['paused'],'المؤقت يعمل';r['deadline']=time.time()+r['remaining'];r['paused']=False;r['remaining']=0
     elif a=='answer':
         assert phase=='play' and not r['paused'] and t in r['roundIds'],'لا يمكن الإرسال الآن'
-        # A neutral acknowledgment, including after a correct response, avoids a correctness oracle.
+        # One valid submission per player per round; never reveal correctness before results.
+        assert not r['attempts'].get(t),'تم تسجيل إجابتك الوحيدة لهذه الجولة'
         value=d.get('answer','');assert isinstance(value,str) and 1<=len(value.strip())<=80,'اكتب تخميناً قصيراً'
         assert re.fullmatch(r'[\w\s\-\u064b-\u065f\u0670ـ]+',value) and '_' not in value and any(c.isalpha() for c in value),'اكتب اسماً واضحاً'
         n=normalize(value);assert len(n.split())<=8,'اكتب اسماً واحداً أو عبارة قصيرة'
-        tries=r['attempts'].setdefault(t,[])
-        assert len(tries)<3,'استخدمت المحاولات الثلاث'
-        assert n not in {x[0] for x in tries},'سبق إرسال هذا التخمين'
         now=time.time();assert now<r['deadline'],'انتهى الوقت'
-        assert now-r['lastAttempt'].get(t,0)>=1,'انتظر ثانية قبل تخمين آخر'
-        r['lastAttempt'][t]=now;tries.append((n,value.strip()))
-        if t not in r['solved'] and correct(r['question'],value):
+        r['attempts'][t]=[(n,value.strip())]
+        if correct(r['question'],value):
             r['solved'][t]=max(0,round((30-(r['deadline']-now))*1000))
     elif a=='kick':
         assert host and phase in ('lobby','result'),'الاستبعاد بين الجولات فقط'

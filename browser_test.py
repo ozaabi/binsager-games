@@ -44,13 +44,13 @@ def active_falcon(host,p1,screen,code):
     expect(screen.locator('input')).to_have_count(0)
     q=server.rooms[code]['question']['answer']
     p1.locator('#answer').fill(q)
-    click(p1,'إرسال التخمين')
-    expect(p1.get_by_text('المحاولات المتبقية: 2',exact=False)).to_be_visible()
-    expect(p1.locator('#answer')).to_have_value('')
+    click(p1,'إرسال الإجابة')
+    expect(p1.get_by_text('تم تسجيل إجابتك. انتظر نهاية الوقت.',exact=True)).to_be_visible()
+    expect(p1.locator('#answer')).to_have_count(0)
     expect(p1.locator('.correctBox')).to_have_count(0)
     expect(screen.locator('.correct')).to_have_count(0)
     p1.reload()
-    expect(p1.get_by_text('المحاولات المتبقية: 2',exact=False)).to_be_visible(timeout=10000)
+    expect(p1.get_by_text('تم تسجيل إجابتك. انتظر نهاية الوقت.',exact=True)).to_be_visible(timeout=10000)
     with server.lock: server.rooms[code]['deadline']=time.time()-1
     expect(screen.locator('.correct')).to_have_text(q,timeout=10000)
     expect(host.locator('.correctBox')).to_be_visible(timeout=10000)
@@ -59,7 +59,7 @@ def active_falcon(host,p1,screen,code):
 def run():
     errors=[]
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True)
+        browser=pw.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH'))
         host=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         p1=browser.new_page(viewport={'width':360,'height':800},is_mobile=True,has_touch=True)
         p2=browser.new_page(viewport={'width':412,'height':915},is_mobile=True,has_touch=True)

@@ -94,21 +94,28 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(self.get(v['image'])[:2],b'\xff\xd8');self.get('/falcon_bank.json',404);self.get('/falcon_assets/'+q['file'],404)
         for t in ts:
             st=self.state(room,t);self.assertEqual(st['image'],v['image']);self.assert_private(st,'correct','source','credit','license','roundRows','answers','solved')
+        # Invalid text is rejected before consuming the one submission.
         self.req('answer',room,ts[0],answer='! !',status=400)
-        self.req('answer',room,ts[0],answer='غير معروف')
+        self.assertEqual(self.state(room,ts[0])['attemptCount'],0)
+        st=self.req('answer',room,ts[0],answer='غير معروف')['state']
+        self.assertEqual(st['attemptCount'],1)
+        self.assert_private(st,'correct','roundRows','solved')
+        # A wrong first guess is final, including after a rejoin.
         self.req('answer',room,ts[0],answer='غير معروف',status=400)
-        self.req('answer',room,ts[0],answer=q['answer'],status=400)
-        # Advance rate-limit timestamps only; the actual HTTP deadline remains intact.
-        with server.lock:r['lastAttempt'][ts[0]]-=2
-        for t in [ts[1],ts[0],ts[2],ts[3]]:
-            st=self.req('answer',room,t,answer=q['answer'])['state'];self.assert_private(st,'correct','roundRows','solved');self.assertEqual(st['phase'],'play')
-        with server.lock:r['lastAttempt'][ts[0]]-=2
-        st=self.req('answer',room,ts[0],answer='تخمين ثالث')['state'];self.assertEqual(st['attemptCount'],3)
-        self.req('answer',room,ts[0],answer='تخمين رابع',status=400)
+        t0=self.req('join',room,name='H')['token'];self.assertEqual(t0,ts[0])
+        self.req('answer',room,t0,answer=q['answer'],status=400)
+        # The first four correct submissions are ordered by arrival.
+        for t in [ts[2],ts[1],ts[3],ts[4]]:
+            st=self.req('answer',room,t,answer=q['answer'])['state']
+            self.assertEqual(st['attemptCount'],1)
+            self.assert_private(st,'correct','roundRows','solved')
+            self.assertEqual(st['phase'],'play')
+            self.req('answer',room,t,answer=q['answer'],status=400)
+        self.assertEqual(self.state(room,ts[0])['count'],5)
         self.assert_private(self.display(room),'correct','roundRows','answers','source')
-        self.expire(r);self.req('answer',room,ts[4],answer=q['answer'],status=400)
+        self.expire(r);self.req('answer',room,ts[5],answer=q['answer'],status=400)
         state=self.state(room,ts[0]);self.assertEqual(state['phase'],'finished')
-        self.assertEqual([x['score'] for x in state['players']],[3,5,2,1,0,0]);self.assertEqual(state['correct'],q['answer'])
+        self.assertEqual([x['score'] for x in state['players']],[0,3,5,2,1,0]);self.assertEqual(state['correct'],q['answer'])
         self.assertEqual(self.state(room,ts[0])['players'],state['players'])
     def test_falcon_pause_rejoin_late(self):
         room,ts,r=self.make('falcon',rounds=2);self.start(room,ts[0]);q=r['question']
@@ -121,15 +128,22 @@ class HTTPTests(unittest.TestCase):
         again=self.req('join',room,name='p1');self.assertEqual(again['token'],ts[1]);self.assertEqual(again['state']['attemptCount'],1)
         self.expire(r);self.state(room,ts[0]);self.start(room,ts[0]);self.assertNotEqual(r['question']['id'],q['id'])
         self.assertTrue(self.state(room,joined['token'])['eligible']);self.assertEqual(r['question']['difficulty'],'hard')
+        self.assertEqual(self.state(room,ts[1])['attemptCount'],0)
+        self.req('answer',room,ts[1],answer=r['question']['answer'])
     def test_falcon_category_rotation_and_validation(self):
         room,ts,r=self.make('falcon',rounds=2,categoryPolicy='players')
         s=self.start(room,ts[0]);self.assertEqual(s['phase'],'category');self.assertEqual(s['categoryChooser'],'0')
         self.req('chooseCategory',room,ts[1],category=s['categoryOptions'][0],status=400)
         self.req('chooseCategory',room,ts[0],category=s['categoryOptions'][0]);self.assertEqual(r['phase'],'play')
     def test_falcon_bank(self):
-        self.assertGreaterEqual(len(falcon.BANK),20);self.assertEqual(len({q['id'] for q in falcon.BANK}),len(falcon.BANK))
+        self.assertGreaterEqual(len(falcon.BANK),41);self.assertEqual(len({q['id'] for q in falcon.BANK}),len(falcon.BANK))
+        added=[q for q in falcon.BANK if 'مولّدة بالذكاء الاصطناعي' in q['credit']]
+        self.assertGreaterEqual(len(added),16)
+        self.assertEqual(len({q['answer'] for q in added}),len(added))
+        self.assertTrue({'أطعمة ونباتات','حيوانات','رياضة وألعاب'}.issubset(falcon.CATEGORIES))
         for q in falcon.BANK:
             self.assertTrue((falcon.ROOT/q['file']).is_file());self.assertTrue(q['source'].startswith('https://'))
+            self.assertEqual((falcon.ROOT/q['file']).read_bytes()[:2],b'\xff\xd8')
             self.assertTrue(q['license'].startswith('https://'));self.assertRegex(q['file'],r'^[0-9a-f]{32}\.jpg$')
             self.assertTrue(falcon.correct(q,q['answer']))
             for a in q['aliases']:self.assertTrue(falcon.correct(q,a))
@@ -194,7 +208,7 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.0-rc1',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.0.1',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
 

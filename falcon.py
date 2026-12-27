@@ -13,8 +13,19 @@ CATEGORIES = list(dict.fromkeys(q['category'] for q in BANK))
 def normalize(s):
     s = unicodedata.normalize('NFKC', str(s)).casefold()
     s = re.sub(r'[\u064b-\u065f\u0670ـ\u200b-\u200f\u202a-\u202e\ufeff]', '', s)
-    s = s.translate(str.maketrans('أإآٱى','ااااي'))
+    s = s.translate(str.maketrans('أإآٱى٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','ااااي01234567890123456789'))
     return ' '.join(s.split())
+
+def arabic_answer(value):
+    # Arabic letters and their marks, with digits for model names (e.g. جي 500).
+    def arabic_letter(c):
+        return c.isalpha() and 'ARABIC' in unicodedata.name(c,'')
+    def arabic_mark(c):
+        return unicodedata.category(c).startswith('M') and 'ARABIC' in unicodedata.name(c,'')
+    digits='0123456789٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'
+    return (any(arabic_letter(c) and c!='ـ' for c in value)
+            and all(arabic_letter(c) or arabic_mark(c) or c in digits or c in ' -'
+                    for c in value))
 
 def forms(q):
     return {normalize(x) for x in [q['answer'], *q.get('aliases', []), *q.get('typos', [])]}
@@ -107,7 +118,7 @@ def action(r,t,a,d):
         assert not r['attempts'].get(t),'أرسلت إجابتك بالفعل، إجابة واحدة فقط لكل جولة'
         # A neutral acknowledgment avoids a correctness oracle.
         value=d.get('answer','');assert isinstance(value,str) and 1<=len(value.strip())<=80,'اكتب تخميناً قصيراً'
-        assert re.fullmatch(r'[\w\s\-\u064b-\u065f\u0670ـ]+',value) and '_' not in value and any(c.isalpha() for c in value),'اكتب اسماً واضحاً'
+        assert arabic_answer(value.strip()),'اكتب إجابتك بالحروف العربية فقط (الأرقام مسموحة)'
         n=normalize(value);assert len(n.split())<=8,'اكتب اسماً واحداً أو عبارة قصيرة'
         now=time.time();assert now<r['deadline'],'انتهى الوقت'
         r['attempts'][t]=[(n,value.strip())]
@@ -123,6 +134,19 @@ def merit(r,k):
     # A lower sum of active milliseconds breaks equal scores.
     return (r['players'][k]['score'],-r['times'].get(k,0))
 
+def result_rows(r):
+    # Shared, public-safe result payload. Never expose guesses before the timer ends.
+    assert r['phase'] in ('result','finished')
+    ids={k:str(i) for i,k in enumerate(r['players'])}
+    ordered=list(r['solved'])
+    wrong=[k for k in r['attempts'] if k not in r['solved']]
+    absent=[k for k in r['roundIds'] if k not in r['attempts']]
+    return [dict(id=ids[k],name=r['players'][k]['name'],
+                 answer=r['attempts'][k][0][1] if r['attempts'].get(k) else None,
+                 rank=ordered.index(k)+1 if k in r['solved'] else None,
+                 points=r['points'][k],elapsed=r['solved'].get(k))
+            for k in ordered+wrong+absent]
+
 def view(r,t):
     advance(r);phase=r['phase'];keys=list(r['players']);pid={k:str(i) for i,k in enumerate(keys)}
     ranklist=sorted([k for k in keys if r['players'][k]['alive'] and not r['players'][k].get('waiting')],key=lambda k:merit(r,k),reverse=True)
@@ -136,9 +160,7 @@ def view(r,t):
     if phase in ('play','result','finished'):
         q=r['question'];v.update(question=q['prompt'],category=q['category'],difficulty=q['difficulty'],image='/falcon-image/'+r['imageNonce'])
         if phase in ('result','finished'):
-            ordered=list(r['solved'])
             v.update(correct=q['answer'],source=q['source'],credit=q['credit'],license=q['license'],
-                     roundRows=[dict(id=pid[k],rank=ordered.index(k)+1 if k in ordered else None,
-                                     points=r['points'][k],elapsed=r['solved'].get(k)) for k in r['roundIds']],
+                     roundRows=result_rows(r),
                      winners=[x['id'] for x in ranking if x['rank']==1])
     return v

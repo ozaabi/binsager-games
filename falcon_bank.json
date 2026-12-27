@@ -271,7 +271,10 @@
       "G class",
       "G wagon",
       "مرسيدس G500",
-      "G500"
+      "G500",
+      "مرسيدس جي 500",
+      "جي 500",
+      "جي500"
     ],
     "prompt": "ما طراز السيارة من جزء المقدمة؟",
     "source": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G500_%28W463%29_front.jpg",

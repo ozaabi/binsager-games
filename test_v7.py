@@ -111,6 +111,37 @@ class HTTPTests(unittest.TestCase):
         state=self.state(room,ts[0]);self.assertEqual(state['phase'],'finished')
         self.assertEqual([x['score'] for x in state['players']],[0,5,3,2,1,0]);self.assertEqual(state['correct'],q['answer'])
         self.assertEqual(self.state(room,ts[0])['players'],state['players'])
+    def test_falcon_arabic_only_and_split_results(self):
+        room,ts,r=self.make('falcon',n=7);self.start(room,ts[0])
+        q=next(q for q in falcon.BANK if q['answer']=='مرسيدس جي كلاس')
+        with server.lock:r['question']=q
+        for invalid in ['Mercedes','مرسيدس G500','دبي Dubai','123','ـــ','َُ','دبي!','دبي🦅','دبي_العين','عربي\u202e']:
+            d=self.req('answer',room,ts[0],answer=invalid,status=400)
+            self.assertIn('العربية',d['error'])
+            self.assertEqual(self.state(room,ts[0])['attemptCount'],0)
+        submissions=[(ts[2],'لاند كروزر ٣٠٠'),(ts[4],'مَرسيدس جي ٥٠٠'),
+                     (ts[1],'جي 500'),(ts[0],'باترول'),(ts[3],'جي كلاس')]
+        for t,guess in submissions:
+            reply=self.req('answer',room,t,answer=guess)['state']
+            self.assertEqual(reply['attemptCount'],1)
+            for viewer in ts:
+                v=self.state(room,viewer);self.assert_private(v,'roundRows','correct','answers')
+                self.assertNotIn(guess,json.dumps(v,ensure_ascii=False))
+            v=self.display(room);self.assert_private(v,'roundRows','correct','answers')
+            self.assertNotIn(guess,json.dumps(v,ensure_ascii=False))
+        self.req('answer',room,ts[0],answer='جي كلاس',status=400)
+        self.expire(r)
+        state=self.state(room,ts[0]);rows=state['roundRows']
+        self.assertEqual([x['id'] for x in rows],['4','1','3','2','0','5','6'])
+        self.assertEqual([x['rank'] for x in rows],[1,2,3,None,None,None,None])
+        self.assertEqual([x['points'] for x in rows],[5,3,2,0,0,0,0])
+        self.assertEqual([x['answer'] for x in rows],['مَرسيدس جي ٥٠٠','جي 500','جي كلاس','لاند كروزر ٣٠٠','باترول',None,None])
+        self.assertEqual([x['name'] for x in rows],['P4','P1','P3','P2','H','P5','P6'])
+        self.assertTrue(all(x['elapsed'] is not None for x in rows[:3]))
+        for t in ts:self.assertEqual(self.state(room,t)['roundRows'],rows)
+        self.assertEqual(self.display(room)['roundRows'],[{k:v for k,v in row.items() if k!='id'} for row in rows])
+        self.assertTrue(all(t not in json.dumps(self.display(room)) for t in ts))
+        self.assertEqual([x['score'] for x in state['players']],[0,3,0,2,5,0,0])
     def test_falcon_simultaneous_double_submit(self):
         room,ts,r=self.make('falcon');self.start(room,ts[0]);q=r['question']
         statuses=[];gate=threading.Barrier(3)
@@ -151,7 +182,7 @@ class HTTPTests(unittest.TestCase):
         for q in falcon.BANK:
             self.assertTrue((falcon.ROOT/q['file']).is_file());self.assertTrue(q['source'].startswith('https://'))
             self.assertTrue(q['license'].startswith('https://'));self.assertRegex(q['file'],r'^[0-9a-f]{32}\.jpg$')
-            self.assertTrue(falcon.correct(q,q['answer']))
+            self.assertTrue(falcon.correct(q,q['answer']));self.assertTrue(falcon.arabic_answer(q['answer']))
             for a in q['aliases']:self.assertTrue(falcon.correct(q,a))
         q={'answer':'سحاب','aliases':['سوستة']};self.assertFalse(falcon.correct(q,'سحابب'));self.assertFalse(falcon.correct(q,'سحاب السماء'))
     def test_league_three_games_with_rejoin_and_idempotence(self):
@@ -214,7 +245,7 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.0-rc2',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.0-rc3',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
 

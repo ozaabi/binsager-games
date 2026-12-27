@@ -95,21 +95,38 @@ class HTTPTests(unittest.TestCase):
         for t in ts:
             st=self.state(room,t);self.assertEqual(st['image'],v['image']);self.assert_private(st,'correct','source','credit','license','roundRows','answers','solved')
         self.req('answer',room,ts[0],answer='! !',status=400)
-        self.req('answer',room,ts[0],answer='غير معروف')
+        self.assertEqual(self.state(room,ts[0])['attemptCount'],0)
+        wrong=self.req('answer',room,ts[0],answer='غير معروف')['state']
+        self.assertEqual(wrong['attemptCount'],1)
+        self.assert_private(wrong,'correct','roundRows','solved')
         self.req('answer',room,ts[0],answer='غير معروف',status=400)
         self.req('answer',room,ts[0],answer=q['answer'],status=400)
-        # Advance rate-limit timestamps only; the actual HTTP deadline remains intact.
-        with server.lock:r['lastAttempt'][ts[0]]-=2
-        for t in [ts[1],ts[0],ts[2],ts[3]]:
-            st=self.req('answer',room,t,answer=q['answer'])['state'];self.assert_private(st,'correct','roundRows','solved');self.assertEqual(st['phase'],'play')
-        with server.lock:r['lastAttempt'][ts[0]]-=2
-        st=self.req('answer',room,ts[0],answer='تخمين ثالث')['state'];self.assertEqual(st['attemptCount'],3)
-        self.req('answer',room,ts[0],answer='تخمين رابع',status=400)
+        for t in ts[1:5]:
+            st=self.req('answer',room,t,answer=q['answer'])['state']
+            self.assertEqual(st['attemptCount'],1);self.assert_private(st,'correct','roundRows','solved')
+            self.assertEqual(st['phase'],'play')
+            self.req('answer',room,t,answer='بديل',status=400)
         self.assert_private(self.display(room),'correct','roundRows','answers','source')
-        self.expire(r);self.req('answer',room,ts[4],answer=q['answer'],status=400)
+        self.expire(r);self.req('answer',room,ts[5],answer=q['answer'],status=400)
         state=self.state(room,ts[0]);self.assertEqual(state['phase'],'finished')
-        self.assertEqual([x['score'] for x in state['players']],[3,5,2,1,0,0]);self.assertEqual(state['correct'],q['answer'])
+        self.assertEqual([x['score'] for x in state['players']],[0,5,3,2,1,0]);self.assertEqual(state['correct'],q['answer'])
         self.assertEqual(self.state(room,ts[0])['players'],state['players'])
+    def test_falcon_simultaneous_double_submit(self):
+        room,ts,r=self.make('falcon');self.start(room,ts[0]);q=r['question']
+        statuses=[];gate=threading.Barrier(3)
+        def send():
+            c=HTTPConnection('127.0.0.1',self.http.server_port,timeout=5)
+            gate.wait()
+            c.request('POST','/api',json.dumps(dict(action='answer',room=room,token=ts[1],answer=q['answer'])),{'Content-Type':'application/json'})
+            response=c.getresponse();statuses.append(response.status);response.read();c.close()
+        threads=[threading.Thread(target=send) for _ in range(2)]
+        for t in threads:t.start()
+        gate.wait()
+        for t in threads:t.join()
+        self.assertEqual(sorted(statuses),[200,400])
+        self.assertEqual(self.state(room,ts[1])['attemptCount'],1)
+        self.expire(r);self.assertEqual(self.state(room,ts[0])['players'][1]['score'],5)
+
     def test_falcon_pause_rejoin_late(self):
         room,ts,r=self.make('falcon',rounds=2);self.start(room,ts[0]);q=r['question']
         self.req('pause',room,ts[0]);self.expire(r);self.assertEqual(self.state(room,ts[1])['phase'],'play')
@@ -119,8 +136,11 @@ class HTTPTests(unittest.TestCase):
         self.req('answer',room,joined['token'],answer=q['answer'],status=400)
         self.req('answer',room,ts[1],answer=q['answer'])
         again=self.req('join',room,name='p1');self.assertEqual(again['token'],ts[1]);self.assertEqual(again['state']['attemptCount'],1)
+        self.req('answer',room,again['token'],answer=q['answer'],status=400)
         self.expire(r);self.state(room,ts[0]);self.start(room,ts[0]);self.assertNotEqual(r['question']['id'],q['id'])
         self.assertTrue(self.state(room,joined['token'])['eligible']);self.assertEqual(r['question']['difficulty'],'hard')
+        self.assertEqual(self.state(room,ts[1])['attemptCount'],0)
+        self.req('answer',room,ts[1],answer=r['question']['answer'])
     def test_falcon_category_rotation_and_validation(self):
         room,ts,r=self.make('falcon',rounds=2,categoryPolicy='players')
         s=self.start(room,ts[0]);self.assertEqual(s['phase'],'category');self.assertEqual(s['categoryChooser'],'0')
@@ -194,7 +214,7 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.0-rc1',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.0-rc2',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
 

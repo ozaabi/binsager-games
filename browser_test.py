@@ -45,12 +45,14 @@ def active_falcon(host,p1,screen,code):
     q=server.rooms[code]['question']['answer']
     p1.locator('#answer').fill(q)
     click(p1,'إرسال التخمين')
-    expect(p1.get_by_text('المحاولات المتبقية: 2',exact=False)).to_be_visible()
-    expect(p1.locator('#answer')).to_have_value('')
+    expect(p1.get_by_text('تم إرسال إجابتك. انتظر نهاية الوقت.',exact=True)).to_be_visible()
+    expect(p1.locator('#answer')).to_have_count(0)
+    expect(p1.get_by_role('button',name='إرسال التخمين')).to_have_count(0)
     expect(p1.locator('.correctBox')).to_have_count(0)
     expect(screen.locator('.correct')).to_have_count(0)
     p1.reload()
-    expect(p1.get_by_text('المحاولات المتبقية: 2',exact=False)).to_be_visible(timeout=10000)
+    expect(p1.get_by_text('تم إرسال إجابتك. انتظر نهاية الوقت.',exact=True)).to_be_visible(timeout=10000)
+    expect(p1.locator('#answer')).to_have_count(0)
     with server.lock: server.rooms[code]['deadline']=time.time()-1
     expect(screen.locator('.correct')).to_have_text(q,timeout=10000)
     expect(host.locator('.correctBox')).to_be_visible(timeout=10000)

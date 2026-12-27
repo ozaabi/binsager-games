@@ -422,5 +422,309 @@
     "source": "https://commons.wikimedia.org/wiki/File:Bluetooth_Figure_Mark_Logo.svg",
     "credit": "Bluetooth SIG · CC0 · اقتصاص أو حجب جزء، تحجيم وإزالة البيانات الوصفية",
     "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "22e4e4608b7949a08fa76eae0d86f2a7",
+    "file": "22e4e4608b7949a08fa76eae0d86f2a7.jpg",
+    "category": "أطعمة ونباتات",
+    "difficulty": "easy",
+    "answer": "فراولة",
+    "aliases": [
+      "فريز",
+      "الفراولة",
+      "توت أرضي",
+      "Strawberry"
+    ],
+    "prompt": "ما اسم هذه الفاكهة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/22e4e4608b7949a08fa76eae0d86f2a7.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "08cdbe635f83499c9737024f3e8c0f04",
+    "file": "08cdbe635f83499c9737024f3e8c0f04.jpg",
+    "category": "أطعمة ونباتات",
+    "difficulty": "medium",
+    "answer": "كيوي",
+    "aliases": [
+      "الكيوي",
+      "فاكهة الكيوي",
+      "Kiwi",
+      "Kiwifruit"
+    ],
+    "prompt": "ما اسم هذه الفاكهة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/08cdbe635f83499c9737024f3e8c0f04.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "1bddd6fbcca54c9083066bbea201b789",
+    "file": "1bddd6fbcca54c9083066bbea201b789.jpg",
+    "category": "أطعمة ونباتات",
+    "difficulty": "easy",
+    "answer": "رمان",
+    "aliases": [
+      "الرمان",
+      "رمانة",
+      "Pomegranate"
+    ],
+    "prompt": "ما اسم هذه الفاكهة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/1bddd6fbcca54c9083066bbea201b789.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "f5ccdef683774a24b667c95c8bf9c6fe",
+    "file": "f5ccdef683774a24b667c95c8bf9c6fe.jpg",
+    "category": "أطعمة ونباتات",
+    "difficulty": "hard",
+    "answer": "خرشوف",
+    "aliases": [
+      "الخرشوف",
+      "أرضي شوكي",
+      "ارضي شوكي",
+      "أنكينار",
+      "Artichoke"
+    ],
+    "prompt": "ما اسم هذا النبات الصالح للأكل؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/f5ccdef683774a24b667c95c8bf9c6fe.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "d7c9306185ff4a9d8720869ff721dc7f",
+    "file": "d7c9306185ff4a9d8720869ff721dc7f.jpg",
+    "category": "حيوانات",
+    "difficulty": "easy",
+    "answer": "جمل",
+    "aliases": [
+      "الجمل",
+      "ناقة",
+      "الناقة",
+      "بعير",
+      "إبل",
+      "Camel",
+      "Dromedary"
+    ],
+    "prompt": "ما اسم هذا الحيوان؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/d7c9306185ff4a9d8720869ff721dc7f.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "ae40a989b4b149269308b1dec1a13653",
+    "file": "ae40a989b4b149269308b1dec1a13653.jpg",
+    "category": "حيوانات",
+    "difficulty": "easy",
+    "answer": "فراشة",
+    "aliases": [
+      "الفراشة",
+      "فراشه",
+      "فراشة الملك",
+      "Butterfly",
+      "Monarch butterfly"
+    ],
+    "prompt": "ما اسم هذه الحشرة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/ae40a989b4b149269308b1dec1a13653.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "2d1bd7b7af0b49cbaec0d02887effa50",
+    "file": "2d1bd7b7af0b49cbaec0d02887effa50.jpg",
+    "category": "حيوانات",
+    "difficulty": "medium",
+    "answer": "حرباء",
+    "aliases": [
+      "الحرباء",
+      "حربا",
+      "Chameleon"
+    ],
+    "prompt": "ما اسم هذا الحيوان؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/2d1bd7b7af0b49cbaec0d02887effa50.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "b93dd0cf06e542daacc120abe48300fa",
+    "file": "b93dd0cf06e542daacc120abe48300fa.jpg",
+    "category": "حيوانات",
+    "difficulty": "hard",
+    "answer": "آكل النمل الحرشفي",
+    "aliases": [
+      "آكل النمل القشري",
+      "بنغول",
+      "بانغولين",
+      "بانجولين",
+      "البنغول",
+      "Pangolin",
+      "البانغولين",
+      "أم قرفة"
+    ],
+    "prompt": "ما اسم هذا الحيوان ذو الحراشف؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/b93dd0cf06e542daacc120abe48300fa.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "005677386c5043db892d122f9639887d",
+    "file": "005677386c5043db892d122f9639887d.jpg",
+    "category": "رياضة وألعاب",
+    "difficulty": "medium",
+    "answer": "حصان الشطرنج",
+    "aliases": [
+      "حصان",
+      "الفارس",
+      "فارس",
+      "حصان شطرنج",
+      "فارس الشطرنج",
+      "Knight",
+      "Chess knight"
+    ],
+    "prompt": "ما اسم قطعة الشطرنج في الصورة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/005677386c5043db892d122f9639887d.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "72dd8015d7804eb498a2340731558431",
+    "file": "72dd8015d7804eb498a2340731558431.jpg",
+    "category": "رياضة وألعاب",
+    "difficulty": "easy",
+    "answer": "صافرة",
+    "aliases": [
+      "الصفارة",
+      "صفارة",
+      "الصافرة",
+      "صفاره",
+      "Whistle",
+      "صافرة الحكم",
+      "صفارة الحكم"
+    ],
+    "prompt": "ما اسم هذه الأداة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/72dd8015d7804eb498a2340731558431.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "7f092736362a4574961c2458e08b7c4c",
+    "file": "7f092736362a4574961c2458e08b7c4c.jpg",
+    "category": "رياضة وألعاب",
+    "difficulty": "medium",
+    "answer": "ريشة تنس الريشة",
+    "aliases": [
+      "ريشة",
+      "كرة الريشة",
+      "كرة تنس الريشة",
+      "ريشة الريشة الطائرة",
+      "ريشة الريشة",
+      "الريشة الطائرة",
+      "Shuttlecock",
+      "بادمنتون",
+      "Badminton"
+    ],
+    "prompt": "ما اسم هذه القطعة الرياضية؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/7f092736362a4574961c2458e08b7c4c.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "8059fa4c5b37434386e0b97774cb0a54",
+    "file": "8059fa4c5b37434386e0b97774cb0a54.jpg",
+    "category": "رياضة وألعاب",
+    "difficulty": "hard",
+    "answer": "قناع المبارزة",
+    "aliases": [
+      "قناع مبارزة",
+      "قناع السلاح",
+      "قناع الشيش",
+      "ماسك المبارزة",
+      "خوذة المبارزة",
+      "قناع المبارزة بالسيف",
+      "قناع الفروسية بالسيف",
+      "Fencing mask",
+      "المبارزة"
+    ],
+    "prompt": "ما اسم هذا القناع الرياضي؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/8059fa4c5b37434386e0b97774cb0a54.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "f54c163ccbd5413c9975f92de98d9650",
+    "file": "f54c163ccbd5413c9975f92de98d9650.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "medium",
+    "answer": "بوصلة",
+    "aliases": [
+      "البوصلة",
+      "بوصله",
+      "Compass"
+    ],
+    "prompt": "ما اسم هذه الأداة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/f54c163ccbd5413c9975f92de98d9650.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "37e0b09d011440e0b252209e5050fdbf",
+    "file": "37e0b09d011440e0b252209e5050fdbf.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "hard",
+    "answer": "فتاحة الفلين",
+    "aliases": [
+      "فتاح الفلين",
+      "فتاحة سدادات الفلين",
+      "مفتاح الفلين",
+      "لولب الفلين",
+      "مفتاح سدادة الفلين",
+      "Corkscrew",
+      "فتاحة قناني الفلين",
+      "فتاحة زجاجات الفلين"
+    ],
+    "prompt": "ما اسم هذه الأداة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/37e0b09d011440e0b252209e5050fdbf.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "88095efefd2443e996d9b2518f7a8866",
+    "file": "88095efefd2443e996d9b2518f7a8866.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "hard",
+    "answer": "هارمونيكا",
+    "aliases": [
+      "هارمونيكه",
+      "الهارمونيكا",
+      "هارمونكا",
+      "هارمونيكا فموية",
+      "Harmonica",
+      "Mouth organ"
+    ],
+    "prompt": "ما اسم هذه الآلة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/88095efefd2443e996d9b2518f7a8866.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
+  },
+  {
+    "id": "f3acad649b30432096c8c0eea96c890f",
+    "file": "f3acad649b30432096c8c0eea96c890f.jpg",
+    "category": "أشياء مقرّبة",
+    "difficulty": "easy",
+    "answer": "دلة",
+    "aliases": [
+      "الدلة",
+      "دله",
+      "دلة قهوة",
+      "دلة القهوة",
+      "دلة عربية",
+      "دلة القهوة العربية",
+      "Dallah",
+      "Arabic coffee pot"
+    ],
+    "prompt": "ما اسم هذه الأداة؟",
+    "source": "https://github.com/ozaabi/binsager-games/blob/main/falcon_assets/f3acad649b30432096c8c0eea96c890f.jpg",
+    "credit": "صورة توضيحية أصلية مولّدة بالذكاء الاصطناعي لمنصة ألعاب بن صقر (ChatGPT)، وليست تصويراً توثيقياً.",
+    "license": "https://openai.com/policies/terms-of-use/"
   }
 ]

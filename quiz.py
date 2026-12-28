@@ -3,7 +3,7 @@ import json, random, re, time, unicodedata, hashlib
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
-from storage import reserve
+from storage import reserve, scoped_candidates
 import difficulty
 
 from quiz_bank import BANK
@@ -119,7 +119,7 @@ def pick(r, category=None):
         if q['family'].startswith('football-'):
             out.append('culture-event:'+hashlib.sha256(q['explanation'].encode()).hexdigest()[:24])
         return out
-    i=reserve([{'id':i,'keys':keys(q)} for i,q in enumerate(pool)])
+    i=reserve(scoped_candidates(r,[{'id':i,'keys':keys(q)} for i,q in enumerate(pool)]))
     q=difficulty.selected(r,pool[i])
     r['seen'].add(q['id']);r['lastCategory']=q['category'];r['lastFamily']=q.get('family')
     return q
@@ -134,7 +134,7 @@ def choose_turn(r):
     ids=[k for k,p in r['players'].items() if p['alive']]
     assert len(ids)>=MINIMUM[r['mode']],f"تحتاج {MINIMUM[r['mode']]} لاعبين على الأقل"
     if r['categoryRotation'] is None:
-        r['categoryRotation']='host' if r['maxRounds']<len(ids) else 'players'
+        r['categoryRotation']='host' if r['maxRounds']<len(ids) or r.get('solo') else 'players'
     if r['categoryRotation']=='host':
         chooser=r['host']
     else:

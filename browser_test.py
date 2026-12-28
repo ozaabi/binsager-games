@@ -75,6 +75,58 @@ def active_falcon(host,p1,p2,screen,code):
         expect(page.locator('.falconMissing')).to_contain_text('القائد')
         check_layout(page)
 
+def rare_group(host,p1,p2,screen,code):
+    click(host,'ابدأ اللعبة')
+    for page in (host,p1,p2,screen):
+        expect(page.locator('#timer')).to_be_visible(timeout=10000)
+        expect(page.locator('.falconResults')).to_have_count(0)
+        check_layout(page)
+    answer=server.rooms[code]['question']['answers'][0]['name']
+    p1.locator('#answer').fill('English')
+    click(p1,'إرسال الإجابة')
+    expect(p1.locator('#error')).to_contain_text('إجابة عربية')
+    for page,value in ((host,answer),(p1,answer),(p2,'إجابة تجريبية خاطئة')):
+        page.locator('#answer').fill(value)
+        click(page,'إرسال الإجابة')
+        expect(page.locator('.success-box')).to_be_visible()
+    p1.reload()
+    expect(p1.locator('.success-box')).to_be_visible(timeout=10000)
+    for page in (host,p1,p2,screen):
+        expect(page.locator('.falconResults')).to_have_count(0)
+        expect(page.get_by_text('إجابة تجريبية خاطئة',exact=True)).to_have_count(0)
+    with server.lock:server.rooms[code]['deadline']=time.time()-1
+    for page in (host,p1,p2,screen):
+        expect(page.locator('.falconCorrect .guess')).to_have_count(2,timeout=10000)
+        expect(page.locator('.falconCorrect .fp')).to_have_text(['6 نقطة','6 نقطة'])
+        expect(page.locator('.falconWrong .guess')).to_have_text('إجابة تجريبية خاطئة')
+        check_layout(page)
+
+def solo_phone(page):
+    page.goto(base)
+    click(page,'العب بروحك')
+    expect(page.locator('#joinArea')).to_be_hidden()
+    expect(page.locator('#mode option[value=league]')).to_be_hidden()
+    page.locator('#mode').select_option('rare')
+    page.locator('#rounds').fill('1')
+    expect(page.locator('#quizSeconds')).to_have_value('30')
+    click(page,'ابدأ التحدي')
+    page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
+    code=parse_qs(urlparse(page.url).query)['solo'][0]
+    expect(page.locator('.soloBanner')).to_contain_text('5 خصوم افتراضيون')
+    expect(page.locator('#displayLink')).to_be_hidden()
+    assert code not in page.locator('body').inner_text()
+    expect(page.locator('#timer')).to_be_visible()
+    page.locator('#answer').fill(server.rooms[code]['question']['answers'][-1]['name'])
+    click(page,'إرسال الإجابة')
+    expect(page.locator('.success-box')).to_be_visible()
+    page.reload()
+    expect(page.locator('.success-box')).to_be_visible(timeout=10000)
+    check_layout(page)
+    with server.lock:server.rooms[code]['deadline']=time.time()-1
+    expect(page.locator('.falconResults')).to_be_visible(timeout=10000)
+    expect(page.locator('.soloBanner')).to_contain_text('نقاطك')
+    check_layout(page)
+
 def run():
     errors=[]
     with sync_playwright() as pw:
@@ -96,6 +148,10 @@ def run():
         expect(screen.get_by_role('heading',name='ترتيب الدوري')).to_be_visible()
         assert all(parse_qs(urlparse(p.url).query)['room'][0]==code for p in (host,p1,p2,screen))
         check_layout(host);check_layout(p1);check_layout(screen)
+        code=new_room(host,'rare');join(p1,code,'اللاعب الأول');join(p2,code,'اللاعب الثاني')
+        screen.goto(base+'/display?room='+code)
+        rare_group(host,p1,p2,screen,code)
+        solo_phone(host)
         assert not errors,errors
         browser.close()
 

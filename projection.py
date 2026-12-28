@@ -1,7 +1,7 @@
 """Construct a strictly allowlisted spectator view; never call a player's private view."""
 import time
-import league, falcon, quiz
-TITLES={'auto':'لا تجاوب مثلي','human':'لا تجاوب مثلي','undercover':'منو المختلف؟','bara':'برا السالفة','closest':'أقرب واحد','compose':'ألّف وجاوب','falcon':'عين الصقر'}
+import league, falcon, quiz, rare
+TITLES={'auto':'لا تجاوب مثلي','human':'لا تجاوب مثلي','undercover':'منو المختلف؟','bara':'برا السالفة','closest':'أقرب واحد','compose':'ألّف وجاوب','falcon':'عين الصقر','rare':'الجواب النادر'}
 def view(r):
     mode=r['mode'];phase=r['phase'];ended=phase in ('result','finished')
     v=dict(mode=mode,title=TITLES[mode],phase=phase,round=r['round'],maxRounds=r['maxRounds'],
@@ -16,7 +16,7 @@ def view(r):
         ids=sorted(r['players'],key=lambda k:falcon.merit(r,k),reverse=True)
         v['players']=[dict(name=r['players'][k]['name'],score=r['players'][k]['score'],alive=r['players'][k]['alive'],rank=1+sum(falcon.merit(r,j)>falcon.merit(r,k) for j in ids)) for k in ids]
     if phase in ('play','discussion','vote','guess','result','finished'):
-        if mode in ('auto','human','closest','compose'):
+        if mode in ('auto','human','closest','compose','rare'):
             v['question']=r.get('question',{}).get('text','')
         elif mode=='falcon':
             v.update(question=r['question']['prompt'],image='/falcon-image/'+r['imageNonce'])
@@ -35,6 +35,8 @@ def view(r):
                     v['credit']=r['question']['credit'];v['source']=r['question']['source'];v['license']=r['question']['license']
                     v['roundRows']=[{key:value for key,value in row.items() if key!='id'} for row in falcon.result_rows(r)]
                 else:v['source']=r['question']['source']
+            elif mode=='rare':
+                v.update(accepted=[a['name'] for a in r['question']['answers']],source=r['question']['source'],roundRows=rare.result_rows(r,public=True))
             elif mode in ('auto','human'):
                 v['correct']=r.get('leaderAnswer','')
             else:

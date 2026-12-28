@@ -2,13 +2,13 @@ import os,time,json,random,sqlite3
 from pathlib import Path
 PAIRS=json.loads(Path(__file__).with_name('pairs.json').read_text())
 DB=os.getenv('QUESTION_DB','/tmp/question-history.sqlite3')
-from storage import reserve
-import difficulty
+from storage import reserve, scoped_candidates
+import difficulty, solo_bank
 def choose(r):
- pool=PAIRS[:];random.shuffle(pool);pool.sort(key=lambda p:p['category']==r.get('category'))
+ pool=(solo_bank.UNDERCOVER if r.get('solo') else PAIRS)[:];random.shuffle(pool);pool.sort(key=lambda p:p['category']==r.get('category'))
  pool=difficulty.prioritize(r,pool)
  candidates=[{'id':p['id'],'keys':['pair:'+str(p['id'])]+list(dict.fromkeys('prompt:'+x.strip() for x in (p['a'],p['b'])))} for p in pool]
- selected=reserve(candidates);return difficulty.selected(r,next(p for p in pool if p['id']==selected))
+ selected=reserve(scoped_candidates(r,candidates));return difficulty.selected(r,next(p for p in pool if p['id']==selected))
 def pick_odd(ids,counts,completed,total):
  # The last third is unrestricted; earlier rounds favor unseen players.
  if completed >= total-(total+2)//3:

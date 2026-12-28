@@ -1,11 +1,18 @@
 """عين الصقر: server-only image bank, guesses, timing and scoring."""
-import json, random, re, secrets, time, unicodedata
+import json, random, re, secrets, time, unicodedata, zipfile
 from pathlib import Path
+import inventory
 import difficulty
 from storage import reserve, scoped_candidates
 
 ROOT = Path(__file__).with_name('falcon_assets')
 BANK = json.loads(Path(__file__).with_name('falcon_bank.json').read_text())
+EXTRA=Path(__file__).with_name('falcon_extra.zip')
+BANK += json.loads(Path(__file__).with_name('falcon_extra.json').read_text())
+def image_bytes(q):
+    if q.get('kind')=='illustration':
+        with zipfile.ZipFile(EXTRA) as z:return z.read(q['file'])
+    return (ROOT/q['file']).read_bytes()
 MODE = 'falcon'
 MINIMUM, MAXIMUM = 2, 30
 CATEGORIES = list(dict.fromkeys(q['category'] for q in BANK))
@@ -39,8 +46,8 @@ def setup(r, d):
     policy=d.get('categoryPolicy','fixed')
     assert policy in ('fixed','players'), 'طريقة اختيار الفئة غير صالحة'
     available=[q for q in BANK if not cats or q['category'] in cats]
-    assert len(available)>=r['maxRounds'],'عدد الجولات أكبر من عدد الصور في الفئات المختارة'
-    assert any(q['difficulty']=='hard' for q in available),'اختر فئة فيها صورة صعبة للجولة الأخيرة'
+    assert len(BANK)>=r['maxRounds'],'عدد الجولات أكبر من بنك الصور'
+    assert available,'اختر فئة صحيحة'
     r.update(seconds=30, categories=list(dict.fromkeys(cats)) or CATEGORIES[:],
              categoryPolicy=policy, categoryUsed=set(), categoryRotation=None,
              categoryChooser=None, paused=False, remaining=0, seen=set(),
@@ -49,26 +56,15 @@ def setup(r, d):
 def eligible(r):
     return [k for k,p in r['players'].items() if p['alive'] and not p.get('leagueWaiting')]
 
+def keys(q):
+    return ['falcon:'+q['id'],'falcon-subject:'+normalize(q['answer'])]
 def available_pool(r):
-    pool=[q for q in BANK if q['id'] not in r['seen'] and q['category'] in r['categories']]
-    if difficulty.final_round(r):return [q for q in pool if q['difficulty']=='hard']
-    # Preserve the last locally unused hard image for the final round.
-    if sum(q['difficulty']=='hard' for q in pool)==1:return [q for q in pool if q['difficulty']!='hard']
-    return pool
-
+    return [q for q in BANK if q['id'] not in r['seen']]
 def category_options(r):
-    possible={q['category'] for q in available_pool(r)}
-    return [x for x in r['categories'] if x in possible]
-
-def pick(r, category):
-    pool=[q for q in available_pool(r) if category is None or category==q['category']]
-    assert pool, 'لا توجد صور متاحة في الفئة المختارة'
-    random.shuffle(pool)
-    pool=difficulty.prioritize(r,pool)
-    i=reserve(scoped_candidates(r,[{'id':i,'keys':['falcon:'+q['id']]} for i,q in enumerate(pool)]))
-    q=difficulty.selected(r,pool[i]);r['seen'].add(q['id'])
-    return q
-
+    return r.get('availableCategories',[])
+def pick(r,category=None):
+    q=inventory.choose(r,available_pool(r),keys,r['categories'],category)
+    r['seen'].add(q['id']);r['lastCategory']=q['category'];return q
 def start(r, category=None):
     assert r['phase'] in ('lobby','result','category') and r['round']<r['maxRounds'], 'لا يمكن بدء الجولة'
     ids=eligible(r);assert len(ids)>=(1 if r.get('solo') else MINIMUM),'تحتاج لاعبين على الأقل'
@@ -97,7 +93,7 @@ def action(r,t,a,d):
         assert host and phase in ('lobby','result'),'للقائد فقط'
         ids=eligible(r);assert len(ids)>=(1 if r.get('solo') else MINIMUM),'تحتاج لاعبين على الأقل'
         if r['categoryPolicy']=='players':
-            assert category_options(r),'انتهت الصور المتاحة'
+            inventory.offer(r,available_pool(r),keys,r['categories'])
             if r['categoryRotation'] is None:r['categoryRotation']='host' if r['maxRounds']<len(ids) or r.get('solo') else 'players'
             unused=[k for k in ids if k not in r['categoryUsed']]
             r.update(phase='category',categoryChooser=r['host'] if r['categoryRotation']=='host' else random.choice(unused or ids))
@@ -126,8 +122,8 @@ def action(r,t,a,d):
             r['solved'][t]=max(0,round((30-(r['deadline']-now))*1000))
     elif a=='kick':
         assert host and phase in ('lobby','result'),'الاستبعاد بين الجولات فقط'
-        keys=list(r['players']);i=int(d.get('player',-1));assert 0<=i<len(keys) and keys[i]!=t and r['players'][keys[i]]['alive'],'اختيار غير صالح'
-        r['players'][keys[i]].update(alive=False,reason='استبعاد بقرار القائد')
+        player_keys=list(r['players']);i=int(d.get('player',-1));assert 0<=i<len(player_keys) and player_keys[i]!=t and r['players'][player_keys[i]]['alive'],'اختيار غير صالح'
+        r['players'][player_keys[i]].update(alive=False,reason='استبعاد بقرار القائد')
     else:raise ValueError('طلب غير معروف')
 
 def merit(r,k):

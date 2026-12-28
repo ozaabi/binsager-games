@@ -7084,5 +7084,137 @@
     "a": "سوق",
     "b": "مول",
     "difficulty": "hard"
+  },
+  {
+    "category": "كرة القدم",
+    "difficulty": "medium",
+    "a": "ركلة ركنية",
+    "b": "رمية تماس"
+  },
+  {
+    "category": "كرة القدم",
+    "difficulty": "hard",
+    "a": "قائم",
+    "b": "عارضة"
+  },
+  {
+    "category": "كرة القدم",
+    "difficulty": "medium",
+    "a": "ملعب",
+    "b": "استاد"
+  },
+  {
+    "category": "كرة القدم",
+    "difficulty": "easy",
+    "a": "حارس مرمى",
+    "b": "مهاجم"
+  },
+  {
+    "category": "سيارات",
+    "difficulty": "hard",
+    "a": "مكبس",
+    "b": "صمام"
+  },
+  {
+    "category": "سيارات",
+    "difficulty": "medium",
+    "a": "مقود",
+    "b": "ناقل حركة"
+  },
+  {
+    "category": "سيارات",
+    "difficulty": "easy",
+    "a": "تاير",
+    "b": "جنط"
+  },
+  {
+    "category": "سيارات",
+    "difficulty": "medium",
+    "a": "راديتر",
+    "b": "مروحة"
+  },
+  {
+    "category": "فضاء",
+    "difficulty": "medium",
+    "a": "مذنب",
+    "b": "كويكب"
+  },
+  {
+    "category": "فضاء",
+    "difficulty": "hard",
+    "a": "مسبار",
+    "b": "قمر صناعي"
+  },
+  {
+    "category": "فضاء",
+    "difficulty": "medium",
+    "a": "محاق",
+    "b": "هلال"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "difficulty": "medium",
+    "a": "برجيل",
+    "b": "حصن"
+  },
+  {
+    "category": "تقنية",
+    "difficulty": "medium",
+    "a": "راوتر",
+    "b": "مقوي شبكة"
+  },
+  {
+    "category": "تقنية",
+    "difficulty": "hard",
+    "a": "ذاكرة",
+    "b": "معالج"
+  },
+  {
+    "category": "تقنية",
+    "difficulty": "medium",
+    "a": "لوحة مفاتيح",
+    "b": "لوحة لمس"
+  },
+  {
+    "category": "تراث",
+    "difficulty": "medium",
+    "a": "دلة",
+    "b": "إبريق"
+  },
+  {
+    "category": "تراث",
+    "difficulty": "hard",
+    "a": "مبخرة",
+    "b": "مجمرة"
+  },
+  {
+    "category": "أكلات",
+    "difficulty": "medium",
+    "a": "لقيمات",
+    "b": "خنفروش"
+  },
+  {
+    "category": "جغرافيا",
+    "difficulty": "medium",
+    "a": "مضيق",
+    "b": "قناة"
+  },
+  {
+    "category": "جغرافيا",
+    "difficulty": "hard",
+    "a": "هضبة",
+    "b": "سهل"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "difficulty": "medium",
+    "a": "تلسكوب",
+    "b": "مجهر"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "difficulty": "hard",
+    "a": "مرجان",
+    "b": "إسفنج"
   }
 ]

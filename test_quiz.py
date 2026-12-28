@@ -17,6 +17,13 @@ def start(r,q):
 def ans(r,p,v):
     quiz.action(r,p,'answer',{'answer':str(v)})
 class QuizTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.env=patch.dict(os.environ,{'QUESTION_DB':self.temp.name+'/history.db'})
+        self.env.start()
+    def tearDown(self):
+        self.env.stop();self.temp.cleanup()
+
     def test_bank(self):
         for m,bank in quiz.BANK.items():
             self.assertGreaterEqual(len(bank),1000)

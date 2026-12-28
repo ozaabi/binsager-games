@@ -1,6 +1,6 @@
 """Original Arabic prompts with bounded, documented answer sets.
 
-The order of answers is an editorial simulation prior (not measured popularity).
+The order of answers is an editorial rarity estimate (not measured popularity).
 Each pipe-delimited row describes one distinct answer and its explicit aliases.
 """
 UN='https://unstats.un.org/unsd/methodology/M49/'
@@ -157,3 +157,27 @@ for q in BANK:
             a['aliases'] += ['مئة و'+x for x in (['عشرة'] if n==110 else ['عشرون','عشرين'])]
         elif n==2:a['aliases']+=['اثنين','ثنين']
         elif n==12:a['aliases']+=['اثني عشر']
+
+# Replace the repetitive geography-by-UN-subregion and range variations with
+# distinct curated subjects. Retain the exact old IDs for any retained prompts.
+from rare_extra import ROWS
+retained={'emirates','gcc','planets','dwarf','si-unit','olympic-colors','chess','wc-1930','months31','juz30','juz29','uae-1971'}
+BANK[:]=[q for q in BANK if q['id'] in retained or q['category']=='ذكاء وحساب']
+for row in ROWS:add(*row)
+# Family key prevents selecting questions with substantially overlapping answer sets.
+FAMILIES={
+ 'euro-winning':'uefa-winners','euro-nations':'uefa-winners','three-euros':'uefa-winners',
+ 'world-host':'world-cup-hosts','world-cup-south':'world-cup-hosts',
+ 'wc-1930':'world-cup-history','world-cup-winner':'world-cup-history',
+ 'emirates':'uae-federation','uae-1971':'uae-federation',
+ 'gcc':'gcc-states','national-capital-gulf':'gcc-states',
+ 'planets':'solar-planets','dwarf':'solar-planets',
+ 'juz30':'quran-surahs','juz29':'quran-surahs','surah-named-prophet':'quran-surahs','surah-named-animal':'quran-surahs',
+ 'prophets':'prophets','prophets-ulu':'prophets',
+ 'japanese':'vehicle-brands','german':'vehicle-brands','italian':'vehicle-brands',
+ 'summer-fruit':'fruit','citrus':'fruit',
+}
+for q in BANK:
+    q['topic']=FAMILIES.get(q['id'],q['id'])
+    if q['category']=='علوم وفضاء':q['category']='فضاء' if q['id'] in ('planets','dwarf') else 'علوم وطبيعة'
+    if q['category']=='الإمارات':q['category']='الإمارات والخليج'

@@ -2,8 +2,8 @@ import undercover as u
 import bara as b
 import quiz
 import difficulty
-import falcon, league, projection, rare, solo
-from storage import reserve, scoped_candidates
+import falcon, league, projection, rare, solo, inventory
+from storage import availability, fresh, scoped_candidates, HistoryUnavailable
 import json, secrets, time, threading, random, re, os, hashlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -74,11 +74,26 @@ def start_elimination(r,t):
   for p in r['players'].values():
    if p.get('bot'):p.update(alive=True,out=0,reason='')
  assert t==r['host'] and r['phase'] in ('lobby','result'),'لا يمكن بدء الجولة';assert sum(p['alive'] for p in r['players'].values())>=2,'تحتاج لاعبين على الأقل'
- pool=difficulty.prioritize(r,deck()[::-1]);selected=reserve(scoped_candidates(r,[{'id':i,'keys':['prompt:'+q['text'].strip()]} for i,q in enumerate(pool)]));r['question']=difficulty.selected(r,pool[selected]);r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False
+ pool=deck()[::-1];q=inventory.choose(r,pool,lambda q:['prompt:'+q['text'].strip()]);r['question']=q;r['round']+=1;r['phase']='play';r['deadline']=time.time()+r['seconds'];r['answers']={};r['leaderAnswer']=random.choice(r['question']['answers']) if r['mode']=='auto' else '';r['void']=False
+def guarded(r,t,action,d,run):
+ try:
+  run()
+  return True
+ except inventory.ConsentRequired as e:
+  r['inventoryPrompt']=str(e);r['pendingInventory']={'action':action,'category':d.get('category')};r.pop('reuseApproved',None)
+  return False
+ except inventory.MatchExhausted as e:
+  if not r['round']:raise
+  r.update(phase='finished',maxRounds=r['round'],deadline=0,inventoryNotice=str(e)+'؛ اعتمدنا نتيجة الجولات المكتملة.')
+  r.pop('inventoryPrompt',None);r.pop('reuseApproved',None)
+  return False
+ except HistoryUnavailable:
+  r.pop('reuseApproved',None)
+  raise
+
 def start_solo(r,t):
  engine={'rare':rare,'falcon':falcon,'undercover':u,'bara':b,'closest':quiz,'compose':quiz}.get(r['mode'])
- if engine:engine.action(r,t,'next',{})
- else:start_elimination(r,t)
+ guarded(r,t,'next',{},lambda:engine.action(r,t,'next',{}) if engine else start_elimination(r,t))
  solo.drive(r,advance)
 def view(r,t):
  if r['mode']=='rare':return rare.view(r,t)
@@ -98,13 +113,13 @@ class H(BaseHTTPRequestHandler):
   path=self.path.split('?')[0]
   if path in ('/','/display'):
    self.content(Path(__file__).with_name('index.html' if path=='/' else 'display.html').read_bytes(),'text/html; charset=utf-8')
-  elif path=='/version':self.reply({'version':'7.1.0','games':7})
+  elif path=='/version':self.reply({'version':'7.2.1-rc1','games':7})
   elif re.fullmatch(r'/falcon-image/[A-Za-z0-9_-]{32}',path):
    nonce=path.rsplit('/',1)[1];data=None
    with lock:
     for r in rooms.values():
      if r.get('imageNonce')==nonce and r['mode']=='falcon' and r['phase'] in ('play','result','finished'):
-      data=(falcon.ROOT/r['question']['file']).read_bytes();break
+      data=falcon.image_bytes(r['question']);break
    if data is None:self.reply({'error':'غير موجود'},404)
    else:self.content(data,'image/jpeg')
   else:self.reply({'error':'غير موجود'},404)
@@ -112,9 +127,35 @@ class H(BaseHTTPRequestHandler):
   try:
    n=int(self.headers.get('Content-Length',0)); assert 0<n<=8192
    d=json.loads(self.rfile.read(n)); action=d['action']; name=str(d.get('name','')).strip()[:40]; t=d.get('token',''); code=d.get('room','').upper()
+   if action=='inventory':
+    mode=d.get('mode');assert mode in ('falcon','rare','closest','compose'),'اختيار غير صالح'
+    device=d.get('soloDevice','');private=d.get('solo') is True
+    assert not private or isinstance(device,str) and re.fullmatch(r'[a-fA-F0-9]{32,64}',device),'معرف غير صالح'
+    rr={'solo':private,'soloHistory':hashlib.sha256(device.lower().encode()).hexdigest()[:24] if private else ''}
+    bank,keyfn=(falcon.BANK,falcon.keys) if mode=='falcon' else (rare.BANK,rare.keys) if mode=='rare' else (quiz.BANK[mode],quiz.keys)
+    local,cs=inventory.candidates(rr,bank,keyfn);used=availability(cs)
+    counts={}
+    for q,c in zip(local,cs):
+     entry=counts.setdefault(q['category'],{'total':0,'fresh':0,'hard':0})
+     entry['total']+=1
+     if fresh(c,used):entry['fresh']+=1;entry['hard']+=int(q['difficulty']=='hard')
+    self.reply({'categories':counts});return
    with lock:
     if action=='display':
      r=rooms.get(code);assert r and not r.get('solo'),'الغرفة غير موجودة';advance(r);self.reply({'room':code,'state':projection.view(r)});return
+    if action=='create' and d.get('daily') is True:
+     assert d.get('solo') is True and d.get('mode')=='rare','التحدي اليومي فردي للجواب النادر فقط'
+     device=d.get('soloDevice','')
+     assert isinstance(device,str) and re.fullmatch(r'[a-fA-F0-9]{32,64}',device),'يلزم معرّف المتصفح للتحدي اليومي'
+     device_hash=hashlib.sha256(device.lower().encode()).hexdigest()[:24]
+     day=rare.today()
+     existing=next(((c,r) for c,r in rooms.items() if r.get('dailyDate')==day and r.get('soloHistory')==device_hash),None)
+     if existing:
+      # Same anonymous browser resumes its daily result or running attempt;
+      # never reveal another device's result or introduce another daily room.
+      code,r=existing;t=r['host'];action='state'
+     else:
+      d.update(rounds=rare.DAILY_ROUNDS,seconds=rare.DAILY_SECONDS,categories=[],categoryPolicy='fixed',difficulty='hard')
     if action=='create':
      private=d.get('solo') is True
      if private:name=name or 'أنا'
@@ -129,6 +170,7 @@ class H(BaseHTTPRequestHandler):
      if private:
       device=d.get('soloDevice','');device=device.lower() if isinstance(device,str) and re.fullmatch(r'[a-fA-F0-9]{32,64}',device) else secrets.token_hex(16)
       r.update(solo=True,soloHistory=hashlib.sha256(device.encode()).hexdigest()[:24])
+      if d.get('daily') is True:r['dailyDate']=day
       if mode in ('undercover','bara'):assert r['maxRounds']<= (12 if mode=='undercover' else 20),'عدد الجولات أكبر من بنك التدريب'
       solo.install(r)
      if mode in quiz.MODES:quiz.setup(r,d)
@@ -185,12 +227,16 @@ class H(BaseHTTPRequestHandler):
        for p in r['players'].values():
         if not p.get('leagueWaiting'):p['waiting']=False
       if action in ('answer','vote','guess') and t in r['players']:assert not r['players'][t].get('waiting'),'انتظر الجولة التالية'
-      if r['mode']=='rare':rare.action(r,t,action,d)
-      elif r['mode']=='falcon':falcon.action(r,t,action,d)
-      elif r['mode'] in quiz.MODES:quiz.action(r,t,action,d)
-      elif r['mode']=='bara':b.action(r,t,action,d)
-      elif r['mode']=='undercover':u.action(r,t,action,d)
-      elif action=='next':start_elimination(r,t)
+      if action=='reuseOld':
+       assert t==r['host'] and r.get('inventoryPrompt') and r.get('pendingInventory'),'لا يوجد طلب إعادة معلق'
+       pending=r['pendingInventory'];action=pending['action'];d=dict(d,category=pending.get('category'));r['reuseApproved']=True
+      if action in ('next','chooseCategory'):
+       # Reset prior notices only on a new explicit request (not polling).
+       r.pop('inventoryNotice',None)
+      engine={'rare':rare,'falcon':falcon,'closest':quiz,'compose':quiz,'bara':b,'undercover':u}.get(r['mode'])
+      started=True
+      if engine:started=guarded(r,t,action,d,lambda:engine.action(r,t,action,d))
+      elif action=='next':started=guarded(r,t,action,d,lambda:start_elimination(r,t))
       elif action=='answer':
        assert r['phase']=='play','انتهت الجولة';a=str(d.get('answer','')).strip()[:100];assert a,'اكتب إجابة'
        if t==r['host'] and r['mode']=='human':assert valid_word(a),'إجابة القائد يجب أن تكون كلمة واحدة';assert not r['leaderAnswer'],'تم الإرسال';r['leaderAnswer']=a
@@ -199,17 +245,21 @@ class H(BaseHTTPRequestHandler):
        assert t==r['host'],'غير مصرح';assert r['phase']!='finished','انتهت اللعبة';idx=int(d.get('player',-1));players=list(r['players'].values());assert 0<=idx<len(players),'لاعب غير موجود';p=players[idx];assert p['id']!=t and p['alive'],'لا يمكن طرد اللاعب';p['alive']=False;p['out']=r['round'];p['reason']='استبعاد بقرار القائد';
        if r['phase']!='lobby' and sum(x['alive'] for x in players)<=1:r['phase']='finished'
       elif action!='state':raise ValueError('طلب غير معروف')
-      if start_stage:league.freeze_roster(r)
+      if start_stage and started:league.freeze_roster(r)
+      elif l and l['roster'] is None and started and action in ('next','chooseCategory') and r['phase'] in ('category','play'):league.freeze_roster(r)
       if kick_id and not r['players'][kick_id]['alive']:l['withdrawn'].add(kick_id)
     r['lastSeen']=time.time()
     solo.drive(r,advance)
     v=view(r,t);v['difficultyPreference']=r['difficultyPreference'];v['serverNow']=time.time();
     if r.get('solo'):v.update(solo=True,virtualCount=solo.BOT_COUNTS[r['mode']],soloScore=quiz.score(r['players'][t]['score']),soloMaxRounds=r['maxRounds'])
     if 'league' in r:v['league']=league.view(r)
+    for key in ('inventoryNotice','inventoryPrompt','availableCounts'):
+     if key in r:v[key]=r[key]
      # never expose authentication tokens of other players
     ids={p['id']:str(i) for i,p in enumerate(v['players'])};v['players']=[dict(p,id=ids[p['id']]) for p in v['players']];v['me']=ids.get(t,'host');
     if 'answers' in v:v['answers']={ids[k]:a for k,a in v['answers'].items()}
     self.reply(dict(room=code,token=t,state=v))
+  except HistoryUnavailable as e:self.reply({'error':str(e),'code':'history_unavailable'},503)
   except Exception as e:self.reply({'error':str(e) or 'طلب غير صالح'},400)
 if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',int(os.getenv('PORT','8080'))),H).serve_forever()
 

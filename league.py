@@ -18,7 +18,7 @@ def validate(d):
 def configure(r):
     l=r['league'];mode=l['games'][l['index']]
     # Reset only per-game data, preserving identity and insertion order.
-    keep={k:r[k] for k in ('host','hostName','players','league')};r.clear();r.update(keep)
+    keep={k:r[k] for k in ('host','hostName','players','league')};keep['matchKeys']=r.get('matchKeys',set());r.clear();r.update(keep)
     r.update(mode=mode,phase='lobby',round=0,deadline=0,seconds=l['seconds'],maxRounds=l['rounds'],
              void=False,answers={},leaderAnswer='',oddCounts={},penalties=[])
     difficulty.setup(r,l['difficulty'])

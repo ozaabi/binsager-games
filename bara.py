@@ -2,7 +2,7 @@ import time,random,json
 from pathlib import Path
 import undercover as u
 from storage import reserve, scoped_candidates
-import difficulty, solo_bank
+import difficulty, solo_bank, inventory
 WORDS=json.loads(Path(__file__).with_name('words.json').read_text())
 def finish(r):r['phase']='finished' if r['round']>=r['maxRounds'] else 'result'
 def step(r):
@@ -26,7 +26,7 @@ def action(r,t,a,d):
  ids=u.active(r);phase=r['phase'];host=t==r['host']
  if a=='next':
   assert host and phase in ('lobby','result') and r['round']<r['maxRounds'],'لا يمكن بدء الجولة';assert len(ids)>=3,'تحتاج 3 لاعبين'
-  pool=(solo_bank.BARA if r.get('solo') else WORDS)[:];random.shuffle(pool);pool.sort(key=lambda p:p['category']==r.get('category'));pool=difficulty.prioritize(r,pool);i=reserve(scoped_candidates(r,[{'id':i,'keys':['word:'+norm(p['a']),'word:'+norm(p['b'])]} for i,p in enumerate(pool)]));p=difficulty.selected(r,pool[i]).copy()
+  pool=(solo_bank.BARA if r.get('solo') else WORDS)[:];p=inventory.choose(r,pool,lambda p:list(dict.fromkeys(['word:'+norm(p['a']),'word:'+norm(p['b'])]))).copy()
   if random.choice([True,False]):p['a'],p['b']=p['b'],p['a']
   odd=u.pick_odd(ids,r['oddCounts'],r['round'],r['maxRounds']);r['oddCounts'][odd]=r['oddCounts'].get(odd,0)+1;random.shuffle(ids);r.update(pair=p,category=p['category'],odd=odd,order=ids,turn=0,answers={},votes={},phase='play',round=r['round']+1,deadline=time.time()+r['seconds'],oddTimeout=False,caught=False,guess='',guessCorrect=False)
  elif a=='answer':

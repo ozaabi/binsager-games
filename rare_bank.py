@@ -177,6 +177,9 @@ FAMILIES={
  'japanese':'vehicle-brands','german':'vehicle-brands','italian':'vehicle-brands',
  'summer-fruit':'fruit','citrus':'fruit',
 }
+from rare_content import ROWS as CONTENT_ROWS, TOPICS
+for row in CONTENT_ROWS:add(*row)
+FAMILIES.update(TOPICS)
 for q in BANK:
     q['topic']=FAMILIES.get(q['id'],q['id'])
     if q['category']=='علوم وفضاء':q['category']='فضاء' if q['id'] in ('planets','dwarf') else 'علوم وطبيعة'

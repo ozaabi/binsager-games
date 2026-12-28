@@ -181,13 +181,36 @@ class HTTPTests(unittest.TestCase):
         self.req('chooseCategory',room,ts[1],category=s['categoryOptions'][0],status=400)
         self.req('chooseCategory',room,ts[0],category=s['categoryOptions'][0]);self.assertEqual(r['phase'],'play')
     def test_falcon_bank(self):
-        self.assertGreaterEqual(len(falcon.BANK),20);self.assertEqual(len({q['id'] for q in falcon.BANK}),len(falcon.BANK))
+        self.assertGreaterEqual(len(falcon.BANK),500);self.assertEqual(len({q['id'] for q in falcon.BANK}),len(falcon.BANK))
         for q in falcon.BANK:
             self.assertTrue(falcon.image_bytes(q).startswith(b'\xff\xd8'));self.assertTrue(q['source'].startswith('https://'))
             self.assertTrue(q['license'].startswith('https://'));self.assertRegex(q['file'],r'^[0-9a-f]{32}\.jpg$')
             self.assertTrue(falcon.correct(q,q['answer']));self.assertTrue(falcon.arabic_answer(q['answer']))
             for a in q['aliases']:self.assertTrue(falcon.correct(q,a))
         q={'answer':'سحاب','aliases':['سوستة']};self.assertFalse(falcon.correct(q,'سحابب'));self.assertFalse(falcon.correct(q,'سحاب السماء'))
+    def test_actual_reviewed_content_thresholds(self):
+        import hashlib
+        from collections import Counter
+        photos=[q for q in falcon.BANK if q.get('kind')=='photo']
+        counts=Counter(q['category'] for q in photos)
+        for category,minimum in [('معالم الإمارات',20),('شوارع ومناطق',18),('سيارات',40),('كرة القدم',30)]:
+            self.assertGreaterEqual(counts[category],minimum)
+        for q in photos:
+            self.assertTrue(q['source'].startswith('https://commons.wikimedia.org/wiki/'))
+            self.assertIn('CC',q['licenseName']) if q['licenseName']!='Public domain' else None
+            self.assertTrue(q['credit'])
+            self.assertEqual(hashlib.sha256(falcon.image_bytes(q)).hexdigest(),q['sha256'])
+            self.assertGreaterEqual(q['width'],550);self.assertGreaterEqual(q['height'],350)
+        self.assertEqual(len({q['remoteSha'] for q in photos}),len(photos))
+        counts=Counter(q['category'] for q in rare.BANK if q['category']!='ذكاء وحساب')
+        self.assertTrue(all(n>=25 for n in counts.values()),counts)
+        self.assertEqual(len({q['text'] for q in rare.BANK}),len(rare.BANK))
+        from pathlib import Path
+        root=Path(__file__).parent
+        checked=json.loads((root/'rare_source_validation.json').read_text())
+        requested={line.split('~')[2] for line in (root/'rare_content.tsv').read_text().splitlines() if line and line[0] not in '#@'}
+        self.assertTrue(all(checked.get(t,{}).get('valid') for t in requested))
+        self.assertEqual(rare.bucket(dict(category='الأطعمة والضيافة',answers=[dict(name='تفاح',aliases=[]),dict(name='موز',aliases=[]),dict(name='تمر',aliases=[])]),'التفاح'),0)
     def test_league_three_games_with_rejoin_and_idempotence(self):
         room,ts,r=self.make('league',n=4,games=['falcon','closest','bara'])
         for stage in range(3):
@@ -248,7 +271,7 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.2.1-rc1',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.2.1-rc2',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
 
@@ -292,7 +315,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(sum(r['points'].values()),70)
         self.assertEqual(self.state(room,ts[0])['players'],st['players'])
     def test_rare_bank_integrity(self):
-        self.assertGreaterEqual(len(rare.BANK),100)
+        self.assertGreaterEqual(sum(q['category']!='ذكاء وحساب' for q in rare.BANK),500)
         self.assertEqual(len({q['id'] for q in rare.BANK}),len(rare.BANK))
         for q in rare.BANK:
             self.assertTrue(q['source'].startswith('https://'))

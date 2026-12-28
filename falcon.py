@@ -9,7 +9,11 @@ ROOT = Path(__file__).with_name('falcon_assets')
 BANK = json.loads(Path(__file__).with_name('falcon_bank.json').read_text())
 EXTRA=Path(__file__).with_name('falcon_extra.zip')
 BANK += json.loads(Path(__file__).with_name('falcon_extra.json').read_text())
+PHOTOS=Path(__file__).with_name('falcon_photos.zip')
+BANK += json.loads(Path(__file__).with_name('falcon_photos.json').read_text())
 def image_bytes(q):
+    if q.get('kind')=='photo':
+        with zipfile.ZipFile(PHOTOS) as z:return z.read(q['file'])
     if q.get('kind')=='illustration':
         with zipfile.ZipFile(EXTRA) as z:return z.read(q['file'])
     return (ROOT/q['file']).read_bytes()

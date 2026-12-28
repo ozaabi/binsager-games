@@ -113,7 +113,7 @@ class H(BaseHTTPRequestHandler):
   path=self.path.split('?')[0]
   if path in ('/','/display'):
    self.content(Path(__file__).with_name('index.html' if path=='/' else 'display.html').read_bytes(),'text/html; charset=utf-8')
-  elif path=='/version':self.reply({'version':'7.2.1-rc1','games':7})
+  elif path=='/version':self.reply({'version':'7.2.1-rc2','games':7})
   elif re.fullmatch(r'/falcon-image/[A-Za-z0-9_-]{32}',path):
    nonce=path.rsplit('/',1)[1];data=None
    with lock:

@@ -7216,5 +7216,545 @@
     "difficulty": "hard",
     "a": "مرجان",
     "b": "إسفنج"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "حارس مرمى",
+    "b": "مدافع",
+    "difficulty": "easy"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "بطاقة صفراء",
+    "b": "بطاقة حمراء",
+    "difficulty": "medium"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "دوري أبطال أوروبا",
+    "b": "كأس العالم",
+    "difficulty": "easy"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "تسلل",
+    "b": "خطأ",
+    "difficulty": "medium"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "ملعب",
+    "b": "صالة",
+    "difficulty": "hard"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "مهاجم",
+    "b": "جناح",
+    "difficulty": "easy"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "تمرير",
+    "b": "تسديد",
+    "difficulty": "medium"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "رأس حربة",
+    "b": "صانع ألعاب",
+    "difficulty": "hard"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "أكاديمية",
+    "b": "منتخب",
+    "difficulty": "medium"
+  },
+  {
+    "category": "كرة القدم",
+    "a": "شباك",
+    "b": "مرمى",
+    "difficulty": "hard"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "العين",
+    "b": "الفجيرة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "اللوفر",
+    "b": "متحف المستقبل",
+    "difficulty": "medium"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "القصباء",
+    "b": "المجاز",
+    "difficulty": "hard"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "جزيرة ياس",
+    "b": "السعديات",
+    "difficulty": "easy"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "جبل جيس",
+    "b": "جبل حفيت",
+    "difficulty": "medium"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "حتا",
+    "b": "خورفكان",
+    "difficulty": "hard"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "هريس",
+    "b": "ثريد",
+    "difficulty": "easy"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "غاف",
+    "b": "سمر",
+    "difficulty": "medium"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "السدو",
+    "b": "التلي",
+    "difficulty": "hard"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "العيالة",
+    "b": "الرزفة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "الغترة",
+    "b": "العقال",
+    "difficulty": "medium"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "قصر الحصن",
+    "b": "قلعة الجاهلي",
+    "difficulty": "hard"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "دلة",
+    "b": "ترمس",
+    "difficulty": "easy"
+  },
+  {
+    "category": "الإمارات والخليج",
+    "a": "خور دبي",
+    "b": "كورنيش أبوظبي",
+    "difficulty": "medium"
+  },
+  {
+    "category": "سيارات",
+    "a": "كامري",
+    "b": "أكورد",
+    "difficulty": "easy"
+  },
+  {
+    "category": "سيارات",
+    "a": "تاهو",
+    "b": "يوكن",
+    "difficulty": "medium"
+  },
+  {
+    "category": "سيارات",
+    "a": "برادو",
+    "b": "فورتشنر",
+    "difficulty": "hard"
+  },
+  {
+    "category": "سيارات",
+    "a": "موستانج",
+    "b": "كمارو",
+    "difficulty": "easy"
+  },
+  {
+    "category": "سيارات",
+    "a": "جيب رانجلر",
+    "b": "فورد برونكو",
+    "difficulty": "medium"
+  },
+  {
+    "category": "سيارات",
+    "a": "ديفندر",
+    "b": "ديسكفري",
+    "difficulty": "hard"
+  },
+  {
+    "category": "سيارات",
+    "a": "تيربو",
+    "b": "سوبرتشارجر",
+    "difficulty": "easy"
+  },
+  {
+    "category": "سيارات",
+    "a": "سيدان",
+    "b": "هاتشباك",
+    "difficulty": "medium"
+  },
+  {
+    "category": "سيارات",
+    "a": "دفرنس",
+    "b": "قير",
+    "difficulty": "hard"
+  },
+  {
+    "category": "سيارات",
+    "a": "مكابح",
+    "b": "قابض",
+    "difficulty": "easy"
+  },
+  {
+    "category": "سيارات",
+    "a": "راديتر",
+    "b": "مكثف",
+    "difficulty": "medium"
+  },
+  {
+    "category": "سيارات",
+    "a": "بوجي",
+    "b": "بخاخ",
+    "difficulty": "hard"
+  },
+  {
+    "category": "سيارات",
+    "a": "دينامو",
+    "b": "سلف",
+    "difficulty": "easy"
+  },
+  {
+    "category": "فضاء",
+    "a": "تلسكوب",
+    "b": "منظار",
+    "difficulty": "medium"
+  },
+  {
+    "category": "فضاء",
+    "a": "سديم",
+    "b": "مجرة",
+    "difficulty": "hard"
+  },
+  {
+    "category": "فضاء",
+    "a": "المريخ",
+    "b": "الزهرة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "فضاء",
+    "a": "المحطة الفضائية",
+    "b": "القمر الصناعي",
+    "difficulty": "medium"
+  },
+  {
+    "category": "فضاء",
+    "a": "مدار",
+    "b": "مسار",
+    "difficulty": "hard"
+  },
+  {
+    "category": "فضاء",
+    "a": "كسوف",
+    "b": "خسوف",
+    "difficulty": "easy"
+  },
+  {
+    "category": "فضاء",
+    "a": "صاروخ",
+    "b": "مكوك",
+    "difficulty": "medium"
+  },
+  {
+    "category": "فضاء",
+    "a": "زحل",
+    "b": "المشتري",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تقنية",
+    "a": "راوتر",
+    "b": "سويتش",
+    "difficulty": "easy"
+  },
+  {
+    "category": "تقنية",
+    "a": "فلاش",
+    "b": "قرص",
+    "difficulty": "medium"
+  },
+  {
+    "category": "تقنية",
+    "a": "شاشة",
+    "b": "بروجكتر",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تقنية",
+    "a": "سماعة",
+    "b": "ميكروفون",
+    "difficulty": "medium"
+  },
+  {
+    "category": "تقنية",
+    "a": "بطارية",
+    "b": "شاحن",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تقنية",
+    "a": "هاتف",
+    "b": "ساعة ذكية",
+    "difficulty": "easy"
+  },
+  {
+    "category": "تقنية",
+    "a": "رمز دخول",
+    "b": "بصمة",
+    "difficulty": "medium"
+  },
+  {
+    "category": "تقنية",
+    "a": "متصفح",
+    "b": "محرك بحث",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تقنية",
+    "a": "مكيف ذكي",
+    "b": "ثرموستات",
+    "difficulty": "easy"
+  },
+  {
+    "category": "تراث",
+    "a": "مبخرة",
+    "b": "دلة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "تراث",
+    "a": "حصن",
+    "b": "قلعة",
+    "difficulty": "medium"
+  },
+  {
+    "category": "تراث",
+    "a": "قافلة",
+    "b": "سفينة",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تراث",
+    "a": "لؤلؤ",
+    "b": "محار",
+    "difficulty": "easy"
+  },
+  {
+    "category": "تراث",
+    "a": "خوص",
+    "b": "نسيج",
+    "difficulty": "medium"
+  },
+  {
+    "category": "تراث",
+    "a": "سيف",
+    "b": "خنجر",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تراث",
+    "a": "بشت",
+    "b": "كندورة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "تراث",
+    "a": "فخار",
+    "b": "خزف",
+    "difficulty": "medium"
+  },
+  {
+    "category": "تراث",
+    "a": "نوخذة",
+    "b": "غواص",
+    "difficulty": "hard"
+  },
+  {
+    "category": "تراث",
+    "a": "أسطرلاب",
+    "b": "بوصلة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "خليج",
+    "b": "خور",
+    "difficulty": "easy"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "بحيرة",
+    "b": "بركة",
+    "difficulty": "medium"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "واد",
+    "b": "نهر",
+    "difficulty": "easy"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "جبل",
+    "b": "هضبة",
+    "difficulty": "medium"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "صحراء",
+    "b": "سهول",
+    "difficulty": "easy"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "محيط",
+    "b": "بحر",
+    "difficulty": "medium"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "قمة",
+    "b": "منحدر",
+    "difficulty": "hard"
+  },
+  {
+    "category": "جغرافيا",
+    "a": "مدينة",
+    "b": "عاصمة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "صخر",
+    "b": "معدن",
+    "difficulty": "easy"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "سحاب",
+    "b": "ضباب",
+    "difficulty": "medium"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "تبخر",
+    "b": "تكاثف",
+    "difficulty": "hard"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "جذر",
+    "b": "ساق",
+    "difficulty": "easy"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "برق",
+    "b": "رعد",
+    "difficulty": "medium"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "عين",
+    "b": "عدسة",
+    "difficulty": "hard"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "حرارة",
+    "b": "ضوء",
+    "difficulty": "easy"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "جاذبية",
+    "b": "مغناطيسية",
+    "difficulty": "medium"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "رياح",
+    "b": "عاصفة",
+    "difficulty": "hard"
+  },
+  {
+    "category": "علوم وطبيعة",
+    "a": "أنبوب اختبار",
+    "b": "دورق",
+    "difficulty": "easy"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "الصفا",
+    "b": "المروة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "منى",
+    "b": "مزدلفة",
+    "difficulty": "medium"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "محراب",
+    "b": "منبر",
+    "difficulty": "hard"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "مئذنة",
+    "b": "قبة",
+    "difficulty": "easy"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "أذان",
+    "b": "إقامة",
+    "difficulty": "medium"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "فجر",
+    "b": "عشاء",
+    "difficulty": "hard"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "ركوع",
+    "b": "سجود",
+    "difficulty": "easy"
+  },
+  {
+    "category": "إسلاميات",
+    "a": "حج",
+    "b": "عمرة",
+    "difficulty": "medium"
   }
 ]

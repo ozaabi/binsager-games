@@ -25,6 +25,20 @@ def mapping(q):
             n=normalize(form)
             old=out.setdefault(n,i)
             assert old==i, 'تضارب مرادفات في بنك الجواب النادر'
+    # Optional Arabic definite article on the first word, only if uniquely
+    # resolvable inside this question. Explicit entries always take priority.
+    if q['category'] in ('لغة وثقافة','إسلاميات','ذكاء وحساب'):return out
+    variants={}
+    for form,i in out.items():
+        first,*rest=form.split()
+        if first.startswith('ال') and len(first)>4:
+            other=' '.join([first[2:],*rest])
+        elif len(first)>2 and first.isalpha() and not first.startswith('ال'):
+            other=' '.join(['ال'+first,*rest])
+        else:continue
+        variants.setdefault(other,set()).add(i)
+    for form,indices in variants.items():
+        if form not in out and len(indices)==1:out[form]=next(iter(indices))
     return out
 for _q in BANK:mapping(_q)
 def bucket(q,text):

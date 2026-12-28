@@ -2,7 +2,7 @@
 import json, random, re, secrets, time, unicodedata
 from pathlib import Path
 import difficulty
-from storage import reserve
+from storage import reserve, scoped_candidates
 
 ROOT = Path(__file__).with_name('falcon_assets')
 BANK = json.loads(Path(__file__).with_name('falcon_bank.json').read_text())
@@ -65,13 +65,13 @@ def pick(r, category):
     assert pool, 'لا توجد صور متاحة في الفئة المختارة'
     random.shuffle(pool)
     pool=difficulty.prioritize(r,pool)
-    i=reserve([{'id':i,'keys':['falcon:'+q['id']]} for i,q in enumerate(pool)])
+    i=reserve(scoped_candidates(r,[{'id':i,'keys':['falcon:'+q['id']]} for i,q in enumerate(pool)]))
     q=difficulty.selected(r,pool[i]);r['seen'].add(q['id'])
     return q
 
 def start(r, category=None):
     assert r['phase'] in ('lobby','result','category') and r['round']<r['maxRounds'], 'لا يمكن بدء الجولة'
-    ids=eligible(r);assert len(ids)>=MINIMUM,'تحتاج لاعبين على الأقل'
+    ids=eligible(r);assert len(ids)>=(1 if r.get('solo') else MINIMUM),'تحتاج لاعبين على الأقل'
     q=pick(r,category)
     for k in ids:r['players'][k]['waiting']=False
     r.update(phase='play',round=r['round']+1,question=q,deadline=time.time()+30,
@@ -95,10 +95,10 @@ def action(r,t,a,d):
     if a=='state':return
     if a=='next':
         assert host and phase in ('lobby','result'),'للقائد فقط'
-        ids=eligible(r);assert len(ids)>=MINIMUM,'تحتاج لاعبين على الأقل'
+        ids=eligible(r);assert len(ids)>=(1 if r.get('solo') else MINIMUM),'تحتاج لاعبين على الأقل'
         if r['categoryPolicy']=='players':
             assert category_options(r),'انتهت الصور المتاحة'
-            if r['categoryRotation'] is None:r['categoryRotation']='host' if r['maxRounds']<len(ids) else 'players'
+            if r['categoryRotation'] is None:r['categoryRotation']='host' if r['maxRounds']<len(ids) or r.get('solo') else 'players'
             unused=[k for k in ids if k not in r['categoryUsed']]
             r.update(phase='category',categoryChooser=r['host'] if r['categoryRotation']=='host' else random.choice(unused or ids))
         else:start(r)
@@ -152,7 +152,7 @@ def view(r,t):
     ranklist=sorted([k for k in keys if r['players'][k]['alive'] and not r['players'][k].get('waiting')],key=lambda k:merit(r,k),reverse=True)
     ranking=[dict(id=pid[k],rank=1+sum(merit(r,j)>merit(r,k) for j in ranklist),score=r['players'][k]['score']) for k in ranklist]
     v={k:r[k] for k in ('phase','mode','round','maxRounds','deadline','seconds','paused','remaining','categories','categoryPolicy')}
-    v.update(players=list(r['players'].values()),host=t==r['host'],me=t,serverNow=time.time(),minimum=MINIMUM,
+    v.update(players=list(r['players'].values()),host=t==r['host'],me=t,serverNow=time.time(),minimum=1 if r.get('solo') else MINIMUM,
              eligible=t in r['roundIds'],attemptCount=len(r['attempts'].get(t,[])),ranking=ranking,
              count=sum(len(x) for x in r['attempts'].values()))
     if phase=='category':

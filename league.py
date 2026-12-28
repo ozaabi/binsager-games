@@ -1,15 +1,16 @@
 """A league wraps existing room state machines rather than changing their scoring."""
 from fractions import Fraction
-import quiz, falcon, difficulty
-MODES=('auto','undercover','bara','closest','compose','falcon')
-MINIMUM={'auto':2,'undercover':3,'bara':3,'closest':2,'compose':3,'falcon':2}
-MAXIMUM={'auto':100,'undercover':100,'bara':100,**quiz.MAXIMUM,'falcon':falcon.MAXIMUM}
+import quiz, falcon, difficulty, rare
+MODES=('auto','undercover','bara','closest','compose','falcon','rare')
+MINIMUM={'auto':2,'undercover':3,'bara':3,'closest':2,'compose':3,'falcon':2,'rare':rare.MINIMUM}
+MAXIMUM={'auto':100,'undercover':100,'bara':100,**quiz.MAXIMUM,'falcon':falcon.MAXIMUM,'rare':rare.MAXIMUM}
 def validate(d):
     modes=d.get('games')
-    assert isinstance(modes,list) and 2<=len(modes)<=6 and all(m in MODES for m in modes) and len(set(modes))==len(modes),'اختر لعبتين إلى ست ألعاب مختلفة'
+    assert isinstance(modes,list) and 2<=len(modes)<=7 and all(m in MODES for m in modes) and len(set(modes))==len(modes),'اختر لعبتين إلى سبع ألعاب مختلفة'
     assert d.get('categoryPolicy','fixed') in ('fixed','players'),'طريقة اختيار الفئة غير صالحة'
     assert d.get('difficulty',difficulty.DEFAULT) in difficulty.LEVELS,'مستوى الصعوبة غير صالح'
     if 'falcon' in modes:assert int(d.get('rounds',10))<=len(falcon.BANK),'عدد الجولات يتجاوز بنك الصور'
+    if 'rare' in modes:assert int(d.get('rounds',10))<=len([q for q in rare.BANK if q['category']!='ذكاء وحساب' or d.get('categoryPolicy')=='players']),'عدد الجولات يتجاوز بنك الجواب النادر'
     return {'games':modes[:],'index':0,'results':{},'totals':{},'roster':None,'withdrawn':set(),
             'rounds':max(1,min(100,int(d.get('rounds',10)))), 'seconds':max(10,min(60,int(d.get('seconds',30)))),
             'difficulty':d.get('difficulty',difficulty.DEFAULT),'policy':d.get('categoryPolicy','fixed')}
@@ -23,9 +24,10 @@ def configure(r):
     difficulty.setup(r,l['difficulty'])
     for k,p in r['players'].items():
         p.clear();p.update(id=k,name=l['names'][k],alive=k not in l['withdrawn'],out=0,score=0)
-    opts={'seconds':30 if mode=='closest' else 45,'categoryPolicy':l['policy']}
+    opts={'seconds':30 if mode in ('closest','rare') else 45,'categoryPolicy':l['policy']}
     if mode in quiz.MODES:quiz.setup(r,opts)
     elif mode=='falcon':falcon.setup(r,opts)
+    elif mode=='rare':rare.setup(r,opts)
     l['roster']=None
 
 def roster(r):

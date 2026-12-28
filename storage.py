@@ -18,3 +18,10 @@ def reserve(candidates):
      db.executemany('INSERT INTO weekly_v31 VALUES (?,?)',[(k,now) for k in c['keys']]);return c['id']
    raise ValueError('انتهت الأسئلة المتاحة لهذا الأسبوع')
  finally: db.close()
+
+def scoped_candidates(room,candidates):
+ # Individual practice uses a separate anonymous-device history namespace;
+ # the existing seven-day multiplayer keys and Apps Script contract stay intact.
+ if not room.get('solo'):return candidates
+ prefix='solo:'+room['soloHistory']+':'
+ return [dict(c,keys=[prefix+k for k in c['keys']]) for c in candidates]

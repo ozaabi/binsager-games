@@ -182,9 +182,17 @@ def inventory_phone(host,p1,screen):
         click(host,'الجولة التالية')
         expect(host.locator('#inventoryPanel')).to_contain_text('نفدت جميع الأسئلة الجديدة')
         expect(p1.locator('#inventoryPanel')).to_contain_text('بانتظار قرار القائد')
+        # The result screen also contains .falconImage. Wait for the actual
+        # new round (not the old result's still-visible image) after consent.
+        previous_image=host.locator('.falconImage').get_attribute('src')
         click(host,'أوافق على إعادة الأقدم لهذه الجولة')
+        expect(host.locator('.falconResults')).to_have_count(0,timeout=10000)
+        expect(host.locator('#timer')).to_be_visible(timeout=10000)
         expect(host.locator('.falconImage')).to_be_visible()
-        assert server.rooms[code]['question']['id']==a['id']
+        expect(host.locator('.falconImage')).not_to_have_attribute('src',previous_image,timeout=10000)
+        with server.lock:
+            assert server.rooms[code]['phase']=='play'
+            assert server.rooms[code]['question']['id']==a['id']
         check_layout(host);check_layout(p1);check_layout(screen)
 
 def run():

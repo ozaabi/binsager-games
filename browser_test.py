@@ -97,7 +97,7 @@ def rare_group(host,p1,p2,screen,code):
     with server.lock:server.rooms[code]['deadline']=time.time()-1
     for page in (host,p1,p2,screen):
         expect(page.locator('.falconCorrect .guess')).to_have_count(2,timeout=10000)
-        expect(page.locator('.falconCorrect .fp')).to_have_text(['6 نقطة','6 نقطة'])
+        expect(page.locator('.falconCorrect .fp')).to_have_text(['10 نقطة','10 نقطة'])
         expect(page.locator('.falconWrong .guess')).to_have_text('إجابة تجريبية خاطئة')
         check_layout(page)
 
@@ -109,10 +109,10 @@ def solo_phone(page):
     page.locator('#mode').select_option('rare')
     page.locator('#rounds').fill('1')
     expect(page.locator('#quizSeconds')).to_have_value('30')
-    click(page,'ابدأ التحدي')
+    click(page,'ابدأ تحدياً مفتوحاً')
     page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
     code=parse_qs(urlparse(page.url).query)['solo'][0]
-    expect(page.locator('.soloBanner')).to_contain_text('5 خصوم افتراضيون')
+    expect(page.locator('.soloBanner')).to_contain_text('تحدٍ ذاتي')
     expect(page.locator('#displayLink')).to_be_hidden()
     assert code not in page.locator('body').inner_text()
     expect(page.locator('#timer')).to_be_visible()
@@ -123,9 +123,69 @@ def solo_phone(page):
     expect(page.locator('.success-box')).to_be_visible(timeout=10000)
     check_layout(page)
     with server.lock:server.rooms[code]['deadline']=time.time()-1
-    expect(page.locator('.falconResults')).to_be_visible(timeout=10000)
+    expect(page.locator('.falconResults').first).to_be_visible(timeout=10000)
     expect(page.locator('.soloBanner')).to_contain_text('نقاطك')
     check_layout(page)
+
+def daily_phone(page):
+    page.goto(base)
+    click(page,'العب بروحك')
+    page.locator('#mode').select_option('rare')
+    expect(page.locator('#dailyPanel')).to_be_visible()
+    click(page,'ابدأ أو تابع تحدي اليوم')
+    page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
+    code=parse_qs(urlparse(page.url).query)['solo'][0]
+    for i in range(5):
+        expect(page.locator('#timer')).to_be_visible(timeout=10000)
+        expect(page.get_by_role('button',name='إيقاف المؤقت',exact=True)).to_have_count(0)
+        page.locator('#answer').fill(server.rooms[code]['question']['answers'][-1]['name'])
+        click(page,'إرسال الإجابة')
+        expect(page.locator('.success-box')).to_be_visible()
+        with server.lock:server.rooms[code]['deadline']=time.time()-1
+        expect(page.locator('.falconCorrect .fp')).to_have_text(['80 نقطة'],timeout=10000)
+        expect(page.locator('.falconCorrect')).to_contain_text('شيوع تقديري')
+        check_layout(page)
+        if i<4:click(page,'الجولة التالية')
+    expect(page.locator('.winner')).to_contain_text('400 / 400')
+    click(page,'لعبة جديدة')
+    click(page,'العب بروحك')
+    page.locator('#mode').select_option('rare')
+    click(page,'ابدأ أو تابع تحدي اليوم')
+    page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
+    assert parse_qs(urlparse(page.url).query)['solo'][0]==code
+    expect(page.locator('.winner')).to_contain_text('400 / 400')
+    check_layout(page)
+
+def inventory_phone(host,p1,screen):
+    from unittest.mock import patch
+    import falcon,storage
+    used=storage.availability([{'keys':falcon.keys(q)} for q in falcon.BANK]);available=[q for q in falcon.BANK if storage.fresh({'keys':falcon.keys(q)},used)]
+    a=dict(available[0],category='فئة مستنفدة',difficulty='hard')
+    b=dict(available[1],category='فئة متاحة',difficulty='hard')
+    storage.reserve([{'id':0,'keys':falcon.keys(a)}],allow_old=True)
+    with patch.object(falcon,'BANK',[a,b]),patch.object(falcon,'CATEGORIES',[a['category'],b['category']]):
+        host.goto(base);host.locator('#name').fill('قائد المخزون')
+        host.locator('#mode').select_option('falcon')
+        expect(host.locator('#inventoryStatus')).to_contain_text('متاح هذا الأسبوع')
+        host.locator('#customCategories').check()
+        expect(host.locator('#categoryList')).not_to_contain_text('فئة مستنفدة')
+        expect(host.locator('#categoryList')).to_contain_text('فئة متاحة')
+        host.locator('#categoryList input').check()
+        host.locator('#rounds').fill('2');click(host,'إنشاء غرفة')
+        host.wait_for_url(re.compile(r'\?room=\d{4}$'))
+        code=parse_qs(urlparse(host.url).query)['room'][0]
+        join(p1,code,'لاعب المخزون');screen.goto(base+'/display?room='+code)
+        click(host,'ابدأ اللعبة')
+        expect(host.locator('.falconImage')).to_be_visible()
+        with server.lock:server.rooms[code]['deadline']=time.time()-1
+        expect(host.locator('.falconResults').first).to_be_visible(timeout=10000)
+        click(host,'الجولة التالية')
+        expect(host.locator('#inventoryPanel')).to_contain_text('نفدت جميع الأسئلة الجديدة')
+        expect(p1.locator('#inventoryPanel')).to_contain_text('بانتظار قرار القائد')
+        click(host,'أوافق على إعادة الأقدم لهذه الجولة')
+        expect(host.locator('.falconImage')).to_be_visible()
+        assert server.rooms[code]['question']['id']==a['id']
+        check_layout(host);check_layout(p1);check_layout(screen)
 
 def run():
     errors=[]
@@ -152,6 +212,8 @@ def run():
         screen.goto(base+'/display?room='+code)
         rare_group(host,p1,p2,screen,code)
         solo_phone(host)
+        daily_phone(host)
+        inventory_phone(host,p1,screen)
         assert not errors,errors
         browser.close()
 

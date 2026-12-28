@@ -5,9 +5,9 @@ votes/guesses are simulated using revealed choices/clues and difficulty.
 """
 import random, secrets
 from decimal import Decimal
-import quiz, rare, undercover, bara, solo_bank
+import quiz, undercover, bara, solo_bank
 MODES=('auto','undercover','bara','closest','compose','falcon','rare')
-BOT_COUNTS={'auto':4,'undercover':3,'bara':3,'closest':4,'compose':3,'falcon':0,'rare':5}
+BOT_COUNTS={'auto':4,'undercover':3,'bara':3,'closest':4,'compose':3,'falcon':0,'rare':0}
 def install(r):
     for i in range(BOT_COUNTS[r['mode']]):
         k=secrets.token_urlsafe(24)
@@ -16,12 +16,6 @@ def bots(r):
     return [k for k,p in r['players'].items() if p.get('bot') and p['alive'] and not p.get('waiting')]
 def strength(r):
     return {'easy':0.35,'medium':0.60,'hard':0.82}[r['difficultyPreference']]
-def rare_guess(r):
-    q=r['question'];a=q['answers'];n=len(a)
-    # Editorial simulated frequency bias, not real-world popularity.
-    if random.random()<(.22-.15*strength(r)):return 'لا أعرف'
-    power={'easy':2.5,'medium':1.45,'hard':.75}[r['difficultyPreference']]
-    return random.choices(a,weights=[(n-i)**power for i in range(n)],k=1)[0]['name']
 def estimate(r):
     q=r['question'];v=quiz.number(q['answer'])
     if random.random()<.07*strength(r):return format(v,'f')
@@ -53,10 +47,7 @@ def drive(r,advance):
     if r['phase']=='play':
         if mode in ('undercover','bara') and r.get('botSecretRound')!=r['round']:
             r['botSecretRound']=r['round'];r['botSecrets']={k:bot_secret(r,k) for k in ids}
-        if mode=='rare':
-            for k in ids:
-                if k in r['roundIds'] and k not in r['answers']:rare.action(r,k,'answer',{'answer':rare_guess(r)})
-        elif mode=='closest':
+        if mode=='closest':
             for k in ids:
                 if k in r['roundIds'] and k not in r['answers']:quiz.action(r,k,'answer',{'answer':estimate(r)})
         elif mode=='compose':

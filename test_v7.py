@@ -4,7 +4,7 @@ from fractions import Fraction
 from unittest.mock import patch
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
-import server, falcon, league, quiz, difficulty, projection, rare, solo, solo_bank
+import server, falcon, league, quiz, difficulty, projection, rare, solo, solo_bank, storage, inventory
 
 class Quiet(server.H):
     def log_message(self,*a):pass
@@ -181,13 +181,36 @@ class HTTPTests(unittest.TestCase):
         self.req('chooseCategory',room,ts[1],category=s['categoryOptions'][0],status=400)
         self.req('chooseCategory',room,ts[0],category=s['categoryOptions'][0]);self.assertEqual(r['phase'],'play')
     def test_falcon_bank(self):
-        self.assertGreaterEqual(len(falcon.BANK),20);self.assertEqual(len({q['id'] for q in falcon.BANK}),len(falcon.BANK))
+        self.assertGreaterEqual(len(falcon.BANK),500);self.assertEqual(len({q['id'] for q in falcon.BANK}),len(falcon.BANK))
         for q in falcon.BANK:
-            self.assertTrue((falcon.ROOT/q['file']).is_file());self.assertTrue(q['source'].startswith('https://'))
+            self.assertTrue(falcon.image_bytes(q).startswith(b'\xff\xd8'));self.assertTrue(q['source'].startswith('https://'))
             self.assertTrue(q['license'].startswith('https://'));self.assertRegex(q['file'],r'^[0-9a-f]{32}\.jpg$')
             self.assertTrue(falcon.correct(q,q['answer']));self.assertTrue(falcon.arabic_answer(q['answer']))
             for a in q['aliases']:self.assertTrue(falcon.correct(q,a))
         q={'answer':'سحاب','aliases':['سوستة']};self.assertFalse(falcon.correct(q,'سحابب'));self.assertFalse(falcon.correct(q,'سحاب السماء'))
+    def test_actual_reviewed_content_thresholds(self):
+        import hashlib
+        from collections import Counter
+        photos=[q for q in falcon.BANK if q.get('kind')=='photo']
+        counts=Counter(q['category'] for q in photos)
+        for category,minimum in [('معالم الإمارات',20),('شوارع ومناطق',18),('سيارات',40),('كرة القدم',30)]:
+            self.assertGreaterEqual(counts[category],minimum)
+        for q in photos:
+            self.assertTrue(q['source'].startswith('https://commons.wikimedia.org/wiki/'))
+            self.assertIn('CC',q['licenseName']) if q['licenseName']!='Public domain' else None
+            self.assertTrue(q['credit'])
+            self.assertEqual(hashlib.sha256(falcon.image_bytes(q)).hexdigest(),q['sha256'])
+            self.assertGreaterEqual(q['width'],550);self.assertGreaterEqual(q['height'],350)
+        self.assertEqual(len({q['remoteSha'] for q in photos}),len(photos))
+        counts=Counter(q['category'] for q in rare.BANK if q['category']!='ذكاء وحساب')
+        self.assertTrue(all(n>=25 for n in counts.values()),counts)
+        self.assertEqual(len({q['text'] for q in rare.BANK}),len(rare.BANK))
+        from pathlib import Path
+        root=Path(__file__).parent
+        checked=json.loads((root/'rare_source_validation.json').read_text())
+        requested={line.split('~')[2] for line in (root/'rare_content.tsv').read_text().splitlines() if line and line[0] not in '#@'}
+        self.assertTrue(all(checked.get(t,{}).get('valid') for t in requested))
+        self.assertEqual(rare.bucket(dict(category='الأطعمة والضيافة',answers=[dict(name='تفاح',aliases=[]),dict(name='موز',aliases=[]),dict(name='تمر',aliases=[])]),'التفاح'),0)
     def test_league_three_games_with_rejoin_and_idempotence(self):
         room,ts,r=self.make('league',n=4,games=['falcon','closest','bara'])
         for stage in range(3):
@@ -248,7 +271,7 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.1.0',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.2.1-rc2',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
 
@@ -263,33 +286,36 @@ class HTTPTests(unittest.TestCase):
         for t,ans in zip(ts,['ام القيوين','أُم القيوين','رأس الخيمة','الشارقة','جبل','جبل']):
             st=self.req('answer',room,t,answer=ans)['state']
             self.assertTrue(st['submitted']);self.assertEqual(st['phase'],'play')
-            self.assert_private(st,'roundRows','accepted','source','answers','points')
+            self.assert_private(st,'roundRows','accepted','answerCatalog','source','answers','points')
             self.req('answer',room,t,answer='الفجيرة',status=400)
         self.assertEqual(self.req('join',room,name='P1')['token'],ts[1])
-        self.assert_private(self.display(room),'roundRows','accepted','source','answers','points')
+        self.assert_private(self.display(room),'roundRows','accepted','answerCatalog','source','answers','points')
         self.expire(r);self.req('answer',room,ts[-1],answer='الفجيرة',status=400)
         state=self.state(room,ts[0]);self.assertEqual(state['phase'],'finished')
-        self.assertEqual([p['score'] for p in state['players']],[6,6,12,12,0,0,0])
-        self.assertEqual(state['winners'],['2','3'])
-        self.assertEqual([x['repeat'] for x in state['roundRows']],[1,1,2,2,2,2,0])
+        self.assertEqual([p['score'] for p in state['players']],[80,80,50,25,0,0,0])
+        self.assertEqual(state['winners'],['0','1'])
+        self.assertEqual([x['repeat'] for x in state['roundRows']],[2,2,1,1,2,2,0])
         self.assertEqual([x['answer'] for x in state['roundRows']][-3:],['جبل','جبل',None])
-        self.assertEqual([x['name'] for x in self.display(room)['roundRows']],['P2','P3','H','P1','P4','P5','P6'])
+        self.assertEqual([x['name'] for x in self.display(room)['roundRows']],['H','P1','P2','P3','P4','P5','P6'])
         self.assertEqual(self.state(room,ts[0])['players'],state['players'])
-        self.assertEqual(r['players'][ts[0]]['score'],Fraction(6))
+        self.assertEqual(r['players'][ts[0]]['score'],80)
+        self.assertEqual(state['roundRows'][0]['tier'],'استثنائي')
+        self.assertEqual(state['roundRows'][0]['estimatedShare'],rare.rarity(q,6)['estimatedShare'])
+        self.assertEqual(state['answerCatalog'],self.display(room)['answerCatalog'])
         self.assertIsNone(rare.bucket(q,'راس الخيمه')) # not unapproved fuzzy matching
         self.assertNotEqual(rare.bucket(q,'عجمان'),rare.bucket(q,'دبي'))
-    def test_rare_all_submit_wait_and_exact_fraction(self):
+    def test_rare_all_submit_wait_and_fixed_points(self):
         room,ts,r=self.make('rare',n=7);self.start(room,ts[0])
         q=r['question'];ans=q['answers'][0]['name']
         for t in ts:self.req('answer',room,t,answer=ans)
         self.assertEqual(self.state(room,ts[0])['phase'],'play')
         self.expire(r);st=self.state(room,ts[0])
         self.assertEqual(len(st['winners']),7)
-        self.assertTrue(all(p['score']==Fraction(12,7) for p in r['players'].values()))
-        self.assertEqual(sum(r['points'].values()),12)
+        self.assertTrue(all(p['score']==10 for p in r['players'].values()))
+        self.assertEqual(sum(r['points'].values()),70)
         self.assertEqual(self.state(room,ts[0])['players'],st['players'])
     def test_rare_bank_integrity(self):
-        self.assertEqual(len(rare.BANK),72)
+        self.assertGreaterEqual(sum(q['category']!='ذكاء وحساب' for q in rare.BANK),500)
         self.assertEqual(len({q['id'] for q in rare.BANK}),len(rare.BANK))
         for q in rare.BANK:
             self.assertTrue(q['source'].startswith('https://'))
@@ -327,9 +353,9 @@ class HTTPTests(unittest.TestCase):
                 elif engine=='falcon':
                     self.req('answer',room,t,answer=r['question']['answer']);self.expire(r)
                 elif engine=='rare':
-                    self.assertEqual(st['count'],5)
+                    self.assertEqual(st['count'],0);self.assertEqual(st['virtualCount'],0);self.assertEqual(st['total'],1)
                     ans=r['question']['answers'][-1]['name']
-                    st=self.req('answer',room,t,answer=ans)['state'];self.assert_private(st,'roundRows','accepted','source')
+                    st=self.req('answer',room,t,answer=ans)['state'];self.assert_private(st,'roundRows','accepted','answerCatalog','source')
                     self.assertTrue(self.state(room,t)['submitted']);self.expire(r)
                 elif engine=='closest':
                     self.req('answer',room,t,answer=r['question']['answer'])
@@ -356,8 +382,157 @@ class HTTPTests(unittest.TestCase):
         with patch('rare.pool',return_value=[r['question']]):
             d=self.req('create',solo=True,soloDevice='b'*32,mode='rare',seconds=30,rounds=1)
             self.assertTrue(d['state']['solo'])
-            self.req('create',solo=True,soloDevice='b'*32,mode='rare',seconds=30,rounds=1,status=400)
+            exhausted=self.req('create',solo=True,soloDevice='b'*32,mode='rare',seconds=30,rounds=1);self.assertIn('inventoryPrompt',exhausted['state'])
         d=self.req('create',solo=True,soloDevice='c'*32,mode='rare',seconds=30,rounds=1,categoryPolicy='players')
         self.assertEqual(d['state']['phase'],'category');self.assertEqual(d['state']['categoryChooser'],'0')
         self.assertEqual(self.req('chooseCategory',d['room'],d['token'],category=d['state']['categoryOptions'][0])['state']['phase'],'play')
+    def test_rare_daily_same_questions_resume_and_rollover(self):
+        from datetime import date,timedelta
+        day='2026-12-28'
+        with patch('rare.today',return_value=day):
+            a=self.req('create',solo=True,soloDevice='a'*32,mode='rare',daily=True,seconds=90,rounds=99,categoryPolicy='players')
+            b=self.req('create',solo=True,soloDevice='b'*32,mode='rare',daily=True)
+            self.req('create',solo=True,mode='rare',daily=True,status=400)
+            self.req('create',mode='rare',daily=True,name='H',status=400)
+            self.assertNotEqual(a['room'],b['room']);self.assertNotEqual(a['token'],b['token'])
+            r1=server.rooms[a['room']];r2=server.rooms[b['room']]
+            self.assertEqual(a['state']['dailyDate'],day);self.assertEqual(a['state']['maxRounds'],5)
+            self.assertEqual(a['state']['seconds'],30)
+            self.assertEqual(a['state']['virtualCount'],0)
+            self.req('pause',a['room'],a['token'],status=400)
+            for i,q in enumerate(rare.daily_questions(day)):
+                self.assertEqual(r1['question']['id'],q['id']);self.assertEqual(r2['question']['id'],q['id'])
+                for d,r in ((a,r1),(b,r2)):
+                    ans=q['answers'][-1]['name']
+                    st=self.req('answer',d['room'],d['token'],answer=ans)['state']
+                    self.assert_private(st,'answerCatalog','source','roundRows','rareHistory')
+                    self.expire(r);st=self.state(d['room'],d['token'])
+                    self.assertEqual(st['soloScore'],80*(i+1))
+                    self.assertEqual(st['roundRows'][0]['estimatedShare'],rare.rarity(q,len(q['answers'])-1)['estimatedShare'])
+                    if i<4:self.req('next',d['room'],d['token'])
+            self.assertEqual(st['phase'],'finished');self.assertEqual(len(st['rareHistory']),5)
+            self.assertEqual(st['scoreCap'],400)
+            resumed=self.req('create',solo=True,soloDevice='a'*32,mode='rare',daily=True)
+            self.assertEqual(resumed['room'],a['room']);self.assertEqual(resumed['token'],a['token'])
+            self.assertEqual(resumed['state']['soloScore'],400)
+        with patch('rare.today',return_value='2026-12-29'):
+            tomorrow=self.req('create',solo=True,soloDevice='a'*32,mode='rare',daily=True)
+            self.assertNotEqual(tomorrow['room'],a['room'])
+            self.assertEqual(tomorrow['state']['dailyDate'],'2026-12-29')
+        for offset in range(60):
+            first=date(2026,12,28)+timedelta(days=offset)
+            schedule=[rare.daily_questions((first+timedelta(days=i)).isoformat()) for i in range(7)]
+            ids=[q['id'] for qs in schedule for q in qs]
+            self.assertEqual(len(ids),len(set(ids)))
+            self.assertTrue(all(qs[-1]['difficulty']=='hard' for qs in schedule))
+    def test_rare_rarity_scores_and_estimates(self):
+        for q in rare.BANK:
+            c=rare.catalog(q);self.assertEqual(c[0]['points'],10);self.assertEqual(c[-1]['points'],80)
+            self.assertEqual([a['points'] for a in c],sorted(a['points'] for a in c))
+            self.assertAlmostEqual(sum(a['estimatedShare'] for a in c),100,delta=len(c)*0.05+0.01)
+            self.assertTrue(all(a['estimatedShare']>=b['estimatedShare'] for a,b in zip(c,c[1:])))
+    def test_inventory_actual_categories_and_explicit_reuse(self):
+        # Reproduce the reported failure in the original small bank: a
+        # selected category's only image has been reserved by another room.
+        a=dict(falcon.BANK[0],difficulty='hard',category='فئة ألف')
+        b=dict(falcon.BANK[1],difficulty='hard',category='فئة باء')
+        with patch.object(falcon,'BANK',[a,b]),patch.object(falcon,'CATEGORIES',['فئة ألف','فئة باء']):
+            storage.reserve([{'id':0,'keys':falcon.keys(a)}])
+            counts=self.req('inventory',mode='falcon')['categories']
+            self.assertEqual(counts['فئة ألف']['fresh'],0)
+            self.assertEqual(counts['فئة باء']['fresh'],1)
+            room,ts,r=self.make('falcon',n=2,rounds=2,categories=['فئة ألف'],categoryPolicy='players')
+            st=self.start(room,ts[0]);self.assertEqual(st['categoryOptions'],['فئة باء'])
+            self.assertIn('inventoryNotice',st)
+            st=self.req('chooseCategory',room,ts[0],category='فئة باء')['state']
+            self.assertEqual(r['question']['id'],b['id'])
+            self.assertNotIn('correct',self.display(room))
+            self.req('answer',room,ts[0],answer=b['answer'])
+            self.expire(r);st=self.state(room,ts[0])
+            self.assertEqual(st['phase'],'result')
+            st=self.start(room,ts[0]);self.assertIn('inventoryPrompt',st)
+            self.assertEqual(st['phase'],'result');self.req('reuseOld',room,ts[1],status=400)
+            st=self.req('reuseOld',room,ts[0])['state']
+            self.assertEqual(st['phase'],'category');self.assertNotIn('inventoryPrompt',st)
+            st=self.req('chooseCategory',room,ts[0],category=st['categoryOptions'][0])['state']
+            self.assertEqual(r['question']['id'],a['id'])
+            self.assertEqual(len(r['seen']),2)
+            self.expire(r);self.assertEqual(self.state(room,ts[0])['phase'],'finished')
+    def test_inventory_history_error_not_exhaustion(self):
+        with patch('storage.remote',side_effect=storage.HistoryUnavailable('test outage')):
+            d=self.req('inventory',mode='falcon',status=503)
+            self.assertEqual(d['code'],'history_unavailable')
+            room,ts,r=self.make('falcon',n=2,rounds=1)
+            d=self.req('next',room,ts[0],status=503)
+            self.assertNotIn('inventoryPrompt',r)
+            self.assertEqual(r['round'],0)
+    def test_inventory_each_category(self):
+        # Every category can start a valid game and reserve an image/question.
+        for mode,engine in [('falcon',falcon),('rare',rare),('closest',quiz),('compose',quiz)]:
+            bank=engine.BANK if mode in ('falcon','rare') else engine.BANK[mode]
+            categories=sorted({q['category'] for q in bank})
+            for cat in categories:
+                with self.subTest(mode=mode,cat=cat):
+                    device=__import__('hashlib').sha256((mode+cat).encode()).hexdigest()[:32]
+                    d=self.req('create',mode=mode,solo=True,soloDevice=device,rounds=2,categories=[cat],seconds=30)
+                    r=server.rooms[d['room']]
+                    self.assertEqual(r['phase'],'play')
+                    self.assertEqual(r['question']['category'],cat)
+                    self.assertEqual(d['state']['round'],1)
+                    self.assertNotIn('correct',d['state'])
+    def test_daily_30_days_topics_categories(self):
+        from datetime import date,timedelta
+        start=date(2026,12,1);previous=[]
+        for i in range(30):
+            day=(start+timedelta(days=i)).isoformat();qs=rare.daily_questions(day)
+            self.assertEqual(len({q['category'] for q in qs}),5)
+            self.assertEqual(qs[-1]['difficulty'],'hard')
+            today={q['topic'] for q in qs}
+            self.assertEqual(len(today),5)
+            self.assertFalse(today.intersection(set().union(*previous[-6:])))
+            previous.append(today)
+    def test_bank_asset_bytes_are_distinct(self):
+        import hashlib
+        digests=[hashlib.sha256(falcon.image_bytes(q)).digest() for q in falcon.BANK]
+        self.assertEqual(len(set(digests)),len(digests))
+        self.assertGreaterEqual(len(digests),500)
+
+class StorageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.env=patch.dict(os.environ,{'QUESTION_DB':self.temp.name+'/history.db','GAME_SHEETS_URL':'','GAME_SHEETS_SECRET':''});self.env.start()
+    def tearDown(self):self.env.stop();self.temp.cleanup()
+    def test_seven_days_and_oldest(self):
+        now=time.time();a={'id':1,'keys':['a']};b={'id':2,'keys':['b']};c={'id':3,'keys':['c']}
+        self.assertEqual(storage.reserve([a]),1)
+        with storage.connect() as db:db.execute('UPDATE weekly_v31 SET used=? WHERE key="a"',(now-storage.WEEK-2,))
+        before=storage.availability([a,b,c])
+        self.assertEqual(storage.availability([a,b,c]),before)
+        self.assertEqual(storage.reserve([a,b]),2) # never-used first
+        self.assertEqual(storage.reserve([a,b]),1) # eligible oldest
+        with self.assertRaises(storage.Exhausted):storage.reserve([a,b])
+        with storage.connect() as db:db.execute('UPDATE weekly_v31 SET used=? WHERE key="b"',(now-300,))
+        self.assertEqual(storage.reserve([a,b],allow_old=True),2)
+        self.assertEqual(storage.reserve([a,b,c],allow_old=True),3) # old permission never forces repeat
+    def test_match_semantic_key_and_consent(self):
+        pool=[dict(id=i,category='A' if i<2 else 'B',difficulty='hard',topic='same' if i<2 else 'other') for i in range(3)]
+        key=lambda q:['id:'+str(q['id']),'topic:'+q['topic']]
+        r=dict(mode='falcon',round=0,maxRounds=2);difficulty.setup(r)
+        q=inventory.choose(r,pool,key,['A'])
+        self.assertEqual(q['category'],'A');r['round']=1
+        q=inventory.choose(r,pool,key,['A'])
+        self.assertEqual(q['topic'],'other')
+        r['reuseApproved']=True
+        with self.assertRaises(inventory.MatchExhausted):inventory.choose(r,pool,key)
+    def test_concurrent_reservation(self):
+        from concurrent.futures import ThreadPoolExecutor
+        a={'id':1,'keys':['a']}
+        def try_reserve():
+            try:return storage.reserve([a])
+            except storage.Exhausted:return None
+        with ThreadPoolExecutor(max_workers=8) as ex:rows=list(ex.map(lambda _:try_reserve(),range(16)))
+        self.assertEqual(rows.count(1),1)
+    def test_remote_legacy_fails_closed(self):
+        from io import BytesIO
+        with patch.dict(os.environ,{'GAME_SHEETS_URL':'https://example.invalid','GAME_SHEETS_SECRET':'test-only'}),patch('urllib.request.urlopen',return_value=BytesIO(b'{"ok":false,"error":"legacy"}')):
+            with self.assertRaises(storage.HistoryUnavailable):storage.availability([{'id':1,'keys':['a']}])
 if __name__=='__main__':unittest.main()

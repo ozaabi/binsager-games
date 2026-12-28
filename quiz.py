@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
 from storage import reserve, scoped_candidates
-import difficulty
+import difficulty, inventory
 
 from quiz_bank import BANK
 MODES = ('closest', 'compose')
@@ -97,38 +97,35 @@ CULTURE_WEIGHT={'كرة القدم':35,'تاريخ وأحداث':20,'إسلام�
                 'جغرافيا':4,'الإمارات':3,'علوم وطبيعة':3,'فضاء':2,
                 'لغة وكلمات':1,'وقت وأرقام':1,'طبخ وضيافة':1,
                 'سفر ومواصلات':1,'تقنية':1,'تسوق':1,'طبيعة وبيئة':1}
-def pick(r, category=None):
-    pool=[q for q in BANK[r['mode']] if q['category'] in r['categories'] and q['id'] not in r['seen'] and (category is None or q['category']==category)]
-    assert pool,'انتهت أسئلة التصنيف المختار، اختر فئة أخرى'
+def keys(q):
+    out=['prompt:'+q['text'].strip()]
+    if q['family'].startswith('football-'):
+        out.append('culture-event:'+hashlib.sha256(q['explanation'].encode()).hexdigest()[:24])
+    if q.get('topic'):out.append('quiz-topic:'+q['topic'])
+    return out
+def available_pool(r):
+    return [q for q in BANK[r['mode']] if q['id'] not in r['seen'] and (q['category']!='ذكاء وحساب' or 'ذكاء وحساب' in r['categories'])]
+def pick(r,category=None):
+    pool=available_pool(r)
     random.shuffle(pool)
     groups={}
     for q in pool:groups.setdefault(q['category'],[]).append(q)
     for g in groups.values():g.sort(key=lambda q:q.get('family')!=r['lastFamily'])
-    pool=[];last=r['lastCategory']
+    ordered=[];last=r['lastCategory']
     while groups:
         choices=[c for c in groups if c!=last] or list(groups)
         weights=None if r.get('categoryCustomized') or category else [CULTURE_WEIGHT.get(c,1) for c in choices]
         cat=random.choices(choices,weights=weights,k=1)[0]
-        pool.append(groups[cat].pop());last=cat
+        ordered.append(groups[cat].pop());last=cat
         if not groups[cat]:del groups[cat]
-    pool=difficulty.prioritize(r,pool)
-    def keys(q):
-        out=['prompt:'+q['text'].strip()]
-        # Related questions about the same final or club record share history,
-        # not just exact wording, even across the two games.
-        if q['family'].startswith('football-'):
-            out.append('culture-event:'+hashlib.sha256(q['explanation'].encode()).hexdigest()[:24])
-        return out
-    i=reserve(scoped_candidates(r,[{'id':i,'keys':keys(q)} for i,q in enumerate(pool)]))
-    q=difficulty.selected(r,pool[i])
+    # Sort without hard-filtering so fresh fallback still works.
+    target=difficulty.target(r)
+    ordered.sort(key=lambda q:abs(difficulty.LEVELS.index(q['difficulty'])-difficulty.LEVELS.index(target)))
+    q=inventory.choose(r,pool,keys,r['categories'],category,ordered)
     r['seen'].add(q['id']);r['lastCategory']=q['category'];r['lastFamily']=q.get('family')
     return q
-
 def category_options(r):
-    final=difficulty.final_round(r)
-    possible={q['category'] for q in BANK[r['mode']] if q['id'] not in r['seen'] and (not final or q['difficulty']=='hard')}
-    return [c for c in r['categories'] if c in possible]
-
+    return r.get('availableCategories',[])
 def choose_turn(r):
     assert r['phase'] in ('lobby','result') and r['round']<r['maxRounds'],'لا يمكن بدء الجولة'
     ids=[k for k,p in r['players'].items() if p['alive']]
@@ -140,7 +137,7 @@ def choose_turn(r):
     else:
         unused=[k for k in ids if k not in r['categoryUsed']]
         chooser=random.choice(unused or ids)
-    assert category_options(r),'انتهت الأسئلة المتاحة'
+    inventory.offer(r,available_pool(r),keys,r['categories'])
     r.update(phase='category',categoryChooser=chooser,deadline=0,paused=False,remaining=0)
 
 def multiplier(r): return 2 if r['round']==r['maxRounds'] else 1

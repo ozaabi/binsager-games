@@ -36,7 +36,7 @@ def view(r):
                     v['roundRows']=[{key:value for key,value in row.items() if key!='id'} for row in falcon.result_rows(r)]
                 else:v['source']=r['question']['source']
             elif mode=='rare':
-                v.update(accepted=[a['name'] for a in r['question']['answers']],source=r['question']['source'],roundRows=rare.result_rows(r,public=True))
+                v.update(accepted=[a['name'] for a in r['question']['answers']],answerCatalog=rare.catalog(r['question']),source=r['question']['source'],roundRows=rare.result_rows(r,public=True))
             elif mode in ('auto','human'):
                 v['correct']=r.get('leaderAnswer','')
             else:

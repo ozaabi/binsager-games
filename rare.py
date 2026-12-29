@@ -1,18 +1,20 @@
 """Original rarity quiz: fixed editorial rarity, secret submissions, and a shared daily schedule."""
 from collections import Counter
 from datetime import datetime, timezone, timedelta, date
-import hashlib, random, time, re
+import hashlib, random, time, re, json
+from pathlib import Path
 import inventory
 import difficulty, falcon, quiz
 from storage import reserve, scoped_candidates
-from rare_bank import BANK
+from rare_bank import BANK as ORIGINAL_BANK
+BANK=ORIGINAL_BANK+json.loads(Path(__file__).with_name("summit_bank.json").read_text())
 MODE='rare'
 MINIMUM=2
 MAXIMUM=30
-DAILY_ROUNDS=5
-DAILY_SECONDS=30
-MAX_POINTS=80
-TIERS=(('متداول',10),('مميز',25),('نادر',50),('استثنائي',MAX_POINTS))
+DAILY_ROUNDS=7
+DAILY_SECONDS=25
+MAX_POINTS=100
+TIERS=(('مألوف',10),('اختيار متوقع',15),('متنوع',30),('نادر',60),('خبير',85),('لقطة صقر',MAX_POINTS))
 CATEGORIES=list(dict.fromkeys(q['category'] for q in BANK))
 def normalize(value):
     # Keep spaces and distinguish genuinely different letters/words. Only
@@ -44,24 +46,54 @@ for _q in BANK:mapping(_q)
 def bucket(q,text):
     return mapping(q).get(normalize(text))
 def rarity(q,index):
-    """Editorial rank, not measured answers or a statistical survey.
-
-    The existing bank orders answers from likely familiar to less familiar.
-    Its rank selects one of four tiers. A normalized quadratic weight shows
-    a synthetic share of valid answers, explicitly marked estimated in UI.
-    """
+    """Editorial tiers; shares are synthetic rank weights, not player data."""
     n=len(q['answers'])
-    tier,points=TIERS[3 if index==n-1 else min(3,4*index//n)]
+    explicit=q['answers'][index].get('points')
+    tier,points=next(((t,p) for t,p in TIERS if p==explicit),
+                     TIERS[5 if index==n-1 else min(5,6*index//n)])
     weights=sum(k*k for k in range(1,n+1))
-    return dict(tier=tier,points=points,estimatedShare=round(100*(n-index)**2/weights,1))
+    # Curated trial ratings are not necessarily in monotonically ranked order.
+    return dict(tier=tier,points=points,estimatedShare=round(100*(n-index)**2/weights,1) if explicit is None else None)
 def catalog(q):
-    return [dict(name=a['name'],**rarity(q,i)) for i,a in enumerate(q['answers'])]
+    return [dict(name=a['name'],aliases=a['aliases'],**rarity(q,i)) for i,a in enumerate(q['answers'])]
+def featured(q):
+    rows=catalog(q)
+    row=next((a for a in rows if a['name']==q.get('featured')),None)
+    if row is None:
+        row=next(a for a in rows if a['points']==max(x['points'] for x in rows))
+    return dict(row,reason=q.get('featuredReason','اختيار من أعلى فئة نقاط في ترتيب البنك التحريري، وليس بالضرورة أندر جواب.'))
+def one_edit(a,b):
+    """Exactly one insertion, deletion, substitution or adjacent transposition."""
+    if a==b:return False
+    if abs(len(a)-len(b))>1:return False
+    if len(a)==len(b):
+        diff=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+        return len(diff)==1 or len(diff)==2 and diff[1]==diff[0]+1 and a[diff[0]]==b[diff[1]] and a[diff[1]]==b[diff[0]]
+    if len(a)>len(b):a,b=b,a
+    i=next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),len(a))
+    return a==b[:i]+b[i+1:]
+def suggestion(q,value):
+    """Offer only an unambiguous plausible spelling or a complete unique word.
+    Never change a valid answer, guess a number, or resolve competing candidates.
+    """
+    raw=normalize(value);m=mapping(q)
+    if raw in m or len(raw.replace(' ',''))<3 or any(c.isdigit() for c in raw):return None
+    def bare(x):return ' '.join(w[2:] if w.startswith('ال') and len(w)>4 else w for w in x.split())
+    v=bare(raw);near=set();partial=set()
+    generic={'دولة','منتخب','سورة','ولاية','عنصر','جمهورية','مملكة','جزيرة','مدينة','الولايات','ولايات','شمال','جنوب','شرق','غرب','العربية','عربية'}
+    for form,i in m.items():
+        f=bare(form)
+        if any(c.isdigit() for c in f):continue
+        if v==f or len(v.replace(' ',''))>=4 and (one_edit(v,f) or one_edit(raw,form)):near.add(i)
+        if ' ' not in v and len(v)>=3 and v not in generic and ' ' in f and v in f.split():partial.add(i)
+    candidates=near|partial
+    return next(iter(candidates)) if len(candidates)==1 else None
 def today():
     return datetime.now(timezone(timedelta(hours=4))).date().isoformat()
 _DAILY_CACHE={}
 def daily_questions(day):
     """Deterministic UAE-date schedule, diverse topics and no repeats in 7 days.
-    Mix two easy, two medium and one hard question; final is hard.
+    Seven diverse questions; final is hard.
     """
     epoch=date(2026,1,1);target=date.fromisoformat(day)
     assert target>=epoch,'تاريخ التحدي غير صالح'
@@ -71,11 +103,11 @@ def daily_questions(day):
         if d in _DAILY_CACHE:continue
         used={q.get('topic',q['id']) for j in range(max(0,d-6),d) for q in _DAILY_CACHE[j]}
         cats=set();rows=[]
-        for level in ('easy','medium','easy','medium','hard'):
+        for level in ('easy','medium','easy','medium','hard','medium','hard'):
             options=[q for q in pool if q['difficulty']==level and q.get('topic',q['id']) not in used and q['category'] not in cats]
             if not options:options=[q for q in pool if q['difficulty']==level and q.get('topic',q['id']) not in used]
             if not options:raise ValueError('مخزون التحدي اليومي غير كافٍ')
-            q=min(options,key=lambda q:hashlib.sha256(f'binsager-daily-v2:{d}:{q["id"]}'.encode()).digest())
+            q=min(options,key=lambda q:hashlib.sha256(f'binsager-daily-v3:{d}:{q["id"]}'.encode()).digest())
             rows.append(q);used.add(q.get('topic',q['id']));cats.add(q['category'])
         _DAILY_CACHE[d]=rows
     return _DAILY_CACHE[day_index][:]
@@ -90,13 +122,13 @@ def setup(r,d):
     cats=d.get('categories',[])
     assert isinstance(cats,list) and all(c in CATEGORIES for c in cats),'تصنيف غير صالح'
     policy=d.get('categoryPolicy','fixed');assert policy in ('fixed','players'),'طريقة اختيار الفئة غير صالحة'
-    seconds=int(d.get('seconds',30));assert seconds in (15,30,45,60,90),'مدة غير صالحة'
+    seconds=int(d.get('seconds',25));assert seconds in (15,25,30,45,60,90),'مدة غير صالحة'
     available=[q for q in BANK if q['category'] in (cats or (CATEGORIES if policy=='players' else [x for x in CATEGORIES if x!='ذكاء وحساب']))]
     assert 1<=r['maxRounds']<=len(BANK),'عدد الجولات أكبر من بنك الأسئلة'
     assert available,'اختر فئة صحيحة'
     r.update(seconds=seconds,categories=list(dict.fromkeys(q['category'] for q in available)),
              categoryPolicy=policy,categoryUsed=set(),categoryRotation=None,categoryChooser=None,
-             paused=False,remaining=0,seen=set(),roundIds=[],answers={},points={},resultRows=[],rareHistory=[])
+             paused=False,remaining=0,seen=set(),roundIds=[],answers={},points={},resultRows=[],rareHistory={},corrections={},correctionUsed=set(),confirmedOriginal={},correctionDraft={})
     for p in r['players'].values():p['score']=0
 def eligible(r):
     return [k for k,p in r['players'].items() if p['alive'] and not p.get('leagueWaiting')]
@@ -118,7 +150,7 @@ def start(r,category=None):
     q=pick(r,category)
     for k in ids:r['players'][k]['waiting']=False
     r.update(phase='play',round=r['round']+1,question=q,deadline=time.time()+r['seconds'],
-             paused=False,remaining=0,roundIds=ids,answers={},points={},resultRows=[])
+             paused=False,remaining=0,roundIds=ids,answers={},points={},resultRows=[],corrections={},correctionUsed=set(),confirmedOriginal={},correctionDraft={})
 def advance(r):
     if r['phase']!='play' or r['paused'] or time.time()<r['deadline']:return
     q=r['question'];ids=r['roundIds'];answers=r['answers'];m=mapping(q)
@@ -132,13 +164,17 @@ def advance(r):
         stats=rarity(q,g) if g is not None else dict(tier=None,points=0,estimatedShare=None)
         p=stats['points']
         r['points'][k]=p;r['players'][k]['score']+=p
-        rows.append(dict(key=k,answer=a,canonical=q['answers'][g]['name'] if g is not None else None,
+        rows.append(dict(key=k,answer=r['confirmedOriginal'].get(k,a),canonical=q['answers'][g]['name'] if g is not None else None,
                          correct=g is not None,repeat=n,**stats))
     # Equal scores retain roster order, NOT arrival order. Exact tie stays shared.
     r['resultRows']=sorted(rows,key=lambda x:(not x['correct'],-x['points'],x['answer'] is None))
-    if r.get('solo'):
-        own=next(row for row in rows if row['key']==r['host'])
-        r['rareHistory'].append(dict(question=q['text'],round=r['round'],**{k:v for k,v in own.items() if k!='key'}))
+    featured_answer=featured(q);answer_catalog=catalog(q)
+    for own in rows:
+        k=own['key']
+        r['rareHistory'].setdefault(k,[]).append(dict(question=q['text'],round=r['round'],
+             featured=featured_answer,answerCatalog=answer_catalog,source=q['source'],
+             **{field:v for field,v in own.items() if field!='key'}))
+    r['corrections'].clear()
     r.update(phase='finished' if r['round']>=r['maxRounds'] else 'result',paused=False,remaining=0,deadline=0)
 def action(r,t,a,d):
     advance(r);host=t==r['host'];phase=r['phase']
@@ -166,7 +202,24 @@ def action(r,t,a,d):
         assert phase=='play' and not r['paused'] and t in r['roundIds'] and t not in r['answers'],'لا يمكن الإرسال مرة أخرى أو بعد الوقت'
         value=d.get('answer','');assert valid(r['question'],value),'اكتب إجابة عربية واحدة قصيرة (الأرقام فقط في الحساب)'
         assert time.time()<r['deadline'],'انتهى الوقت'
-        r['answers'][t]=value.strip()
+        assert t not in r['corrections'],'أكد الاقتراح أو ارفضه أولاً'
+        value=value.strip()
+        candidate=suggestion(r['question'],value) if t not in r['correctionUsed'] and bucket(r['question'],value) is None and r['question']['category']!='ذكاء وحساب' else None
+        if candidate is not None:
+            r['correctionUsed'].add(t)
+            r['corrections'][t]={'typed':value,'index':candidate}
+        else:
+            r['correctionDraft'].pop(t,None)
+            r['answers'][t]=value
+    elif a=='confirmAnswer':
+        assert phase=='play' and not r['paused'] and t in r['roundIds'] and t not in r['answers'],'انتهت المحاولة أو الوقت'
+        assert t in r['corrections'] and type(d.get('accept')) is bool,'لا يوجد اقتراح معلق'
+        assert time.time()<r['deadline'],'انتهى الوقت'
+        pending=r['corrections'].pop(t)
+        if d['accept']:
+            r['confirmedOriginal'][t]=pending['typed']
+            r['answers'][t]=r['question']['answers'][pending['index']]['name']
+        else:r['correctionDraft'][t]=pending['typed']
     elif a=='kick':
         assert host and phase in ('lobby','result'),'الاستبعاد بين الجولات فقط'
         k=quiz.player_at(r,d);assert k!=t and r['players'][k]['alive'],'لا يمكن استبعاد اللاعب'
@@ -187,11 +240,16 @@ def view(r,t):
     v.update(players=[dict(p,score=quiz.score(p['score'])) for p in r['players'].values()],host=t==r['host'],me=t,
              serverNow=time.time(),minimum=minimum(r),scoreCap=MAX_POINTS*r['maxRounds'],dailyDate=r.get('dailyDate'),eligible=t in r['roundIds'],submitted=t in r['answers'],
              count=len(r['answers']),total=len(r['roundIds']),ranking=ranking)
+    if phase=='play' and t in r['corrections']:
+        pending=r['corrections'][t]
+        v['correction']={'typed':pending['typed'],'candidate':r['question']['answers'][pending['index']]['name']}
+    if phase=='play' and t in r['correctionDraft'] and t not in r['answers']:v['correctionDraft']=r['correctionDraft'][t]
     if phase=='category':v.update(categoryChooser=pid.get(r['categoryChooser']),categoryOptions=category_options(r))
+    v['roundProgress']=[x['points'] for x in r['rareHistory'].get(t,[])]
     if phase in ('play','result','finished'):
         q=r['question'];v.update(question=q['text'],category=q['category'],difficulty=q['difficulty'])
         if phase in ('result','finished'):
-            v.update(roundRows=result_rows(r),accepted=[a['name'] for a in q['answers']],answerCatalog=catalog(q),source=q['source'],
+            v.update(roundRows=result_rows(r),accepted=[a['name'] for a in q['answers']],answerCatalog=catalog(q),featured=featured(q),source=q['source'],
                      winners=[x['id'] for x in ranking if x['rank']==1] if phase=='finished' else [])
-    if phase=='finished' and r.get('solo'):v['rareHistory']=r['rareHistory']
+    if phase=='finished':v['rareHistory']=r['rareHistory'].get(t,[])
     return v

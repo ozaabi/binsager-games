@@ -24,7 +24,7 @@ def configure(r):
     difficulty.setup(r,l['difficulty'])
     for k,p in r['players'].items():
         p.clear();p.update(id=k,name=l['names'][k],alive=k not in l['withdrawn'],out=0,score=0)
-    opts={'seconds':30 if mode in ('closest','rare') else 45,'categoryPolicy':l['policy']}
+    opts={'seconds':rare.DAILY_SECONDS if mode=='rare' else 30 if mode=='closest' else 45,'categoryPolicy':l['policy']}
     if mode in quiz.MODES:quiz.setup(r,opts)
     elif mode=='falcon':falcon.setup(r,opts)
     elif mode=='rare':rare.setup(r,opts)

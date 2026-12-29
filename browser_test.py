@@ -108,7 +108,7 @@ def solo_phone(page):
     expect(page.locator('#mode option[value=league]')).to_be_hidden()
     page.locator('#mode').select_option('rare')
     page.locator('#rounds').fill('1')
-    expect(page.locator('#quizSeconds')).to_have_value('30')
+    expect(page.locator('#quizSeconds')).to_have_value('25')
     click(page,'ابدأ تحدياً مفتوحاً')
     page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
     code=parse_qs(urlparse(page.url).query)['solo'][0]
@@ -135,25 +135,25 @@ def daily_phone(page):
     click(page,'ابدأ أو تابع تحدي اليوم')
     page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
     code=parse_qs(urlparse(page.url).query)['solo'][0]
-    for i in range(5):
+    for i in range(7):
         expect(page.locator('#timer')).to_be_visible(timeout=10000)
         expect(page.get_by_role('button',name='إيقاف المؤقت',exact=True)).to_have_count(0)
         page.locator('#answer').fill(server.rooms[code]['question']['answers'][-1]['name'])
         click(page,'إرسال الإجابة')
         expect(page.locator('.success-box')).to_be_visible()
         with server.lock:server.rooms[code]['deadline']=time.time()-1
-        expect(page.locator('.falconCorrect .fp')).to_have_text(['80 نقطة'],timeout=10000)
-        expect(page.locator('.falconCorrect')).to_contain_text('شيوع تقديري')
+        expect(page.locator('.falconCorrect .fp')).to_have_text(['100 نقطة'],timeout=10000)
+        expect(page.locator('.falconCorrect')).to_contain_text(re.compile('شيوع تقديري|تقدير تحريري'))
         check_layout(page)
-        if i<4:click(page,'الجولة التالية')
-    expect(page.locator('.winner')).to_contain_text('400 / 400')
+        if i<6:click(page,'الجولة التالية')
+    expect(page.locator('.winner')).to_contain_text('700 / 700')
     click(page,'لعبة جديدة')
     click(page,'العب بروحك')
     page.locator('#mode').select_option('rare')
     click(page,'ابدأ أو تابع تحدي اليوم')
     page.wait_for_url(re.compile(r'\?solo=SOLO-[A-F0-9]{32}$'))
     assert parse_qs(urlparse(page.url).query)['solo'][0]==code
-    expect(page.locator('.winner')).to_contain_text('400 / 400')
+    expect(page.locator('.winner')).to_contain_text('700 / 700')
     check_layout(page)
 
 def inventory_phone(host,p1,screen):
@@ -200,12 +200,12 @@ def rare_trial(page):
     expect(page.locator('#rareTrialPanel')).to_be_hidden()
     page.locator('#mode').select_option('rare')
     expect(page.locator('#rareTrialPanel')).to_be_visible()
-    click(page,'جرّب تحدي القمم')
+    click(page,'تدريب القمم المستقل')
     page.wait_for_url(base+'/rare-preview')
     check_layout(page)
     page.clock.install()
     page.locator('#start').click()
-    answers=['الإمارات','نجر','سورة الطارق','منتخب ويلز','الذهب',None,'داكوتا الجنوبية']
+    answers=['الإماراات','نجر','سورة الطارق','منتخب ويلز','الذهب',None,'داكوتا الجنوبية']
     points=[10,100,100,100,0,0,100]
     for answer,point in zip(answers,points):
         page.clock.fast_forward(3100)
@@ -216,6 +216,8 @@ def rare_trial(page):
         else:
             page.locator('#answer').fill(answer)
             page.locator('#submit').click()
+            if answer=='الإماراات':
+                page.get_by_role('button',name=re.compile('نعم')).click()
         expect(page.locator('.bigpoints')).to_have_text('+'+str(point))
         expect(page.locator('#answer')).to_have_count(0)
         check_layout(page)
@@ -230,7 +232,64 @@ def rare_trial(page):
     page.reload()
     expect(page.locator('.final-total')).to_contain_text('410 / 700')
     page.locator('#returnGames').click()
-    page.wait_for_url(base+'/')
+    page.wait_for_url(base+'/?game=rare')
+
+def summit_group(browser,p1,p2,screen,errors):
+    import rare
+    host=browser.new_page(viewport={'width':1920,'height':1080})
+    host.on('pageerror',lambda error:errors.append(str(error)))
+    # The new theme and left-hand dashboard are shared across modes.
+    for mode in ('human','auto','undercover','bara','closest','compose','falcon','league'):
+        code=new_room(host,mode)
+        expect(host.locator('#scoreDashboard')).to_be_visible()
+        assert host.locator('#scoreDashboard').bounding_box()['x'] < host.locator('#app').bounding_box()['x']
+        assert host.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()")=='#101b23'
+        check_layout(host)
+    host.goto(base)
+    host.locator('#mode').select_option('rare')
+    expect(host.locator('#rounds')).to_have_value('7')
+    expect(host.locator('#quizSeconds')).to_have_value('25')
+    host.locator('#name').fill('قائد القمم')
+    click(host,'إنشاء غرفة')
+    host.wait_for_url(re.compile(r'\?room=\d{4}$'))
+    code=parse_qs(urlparse(host.url).query)['room'][0]
+    join(p1,code,'لاعب القمم الأول');join(p2,code,'لاعب القمم الثاني')
+    screen.goto(base+'/display?room='+code)
+    click(host,'ابدأ اللعبة')
+    with server.lock:server.rooms[code]['question']=next(q for q in rare.BANK if q['id']=='world-cup-winner')
+    for page in (host,p1,p2,screen):
+        expect(page.locator('#timer')).to_be_visible(timeout=10000)
+        check_layout(page)
+    host.locator('#answer').fill('البرازيلل');click(host,'إرسال الإجابة')
+    expect(host.locator('.correctionBox')).to_contain_text('هل تقصد البرازيل؟')
+    expect(p1.locator('.correctionBox')).to_have_count(0)
+    expect(screen.locator('.featuredAnswer')).to_have_count(0)
+    click(host,'نعم، اعتمد الإجابة')
+    expect(host.locator('.success-box')).to_be_visible()
+    p1.locator('#answer').fill('البرازيلل');click(p1,'إرسال الإجابة')
+    expect(p1.locator('.correctionBox')).to_be_visible()
+    click(p1,'لا، أعدل الإجابة')
+    p1.locator('#answer').fill('البرازيل');click(p1,'إرسال الإجابة')
+    expect(p1.locator('.success-box')).to_be_visible()
+    for i in range(7):
+        if i:
+            expect(host.locator('#answer')).to_be_visible(timeout=10000)
+            answer=server.rooms[code]['question']['answers'][-1]['name']
+            host.locator('#answer').fill(answer);click(host,'إرسال الإجابة')
+            expect(host.locator('.success-box')).to_be_visible()
+        with server.lock:server.rooms[code]['deadline']=time.time()-1
+        expect(host.locator('.featuredAnswer').first).to_be_visible(timeout=10000)
+        expect(screen.locator('.featuredAnswer')).to_be_visible(timeout=10000)
+        expect(p1.locator('.featuredAnswer').first).to_be_visible(timeout=10000)
+        check_layout(host);check_layout(p1);check_layout(screen)
+        assert screen.locator('.dashboard').bounding_box()['x'] < screen.locator('.question').bounding_box()['x']
+        if i<6:click(host,'الجولة التالية')
+    expect(host.locator('.rareReview details').first).to_be_visible()
+    expect(host.locator('.rareReview details')).to_have_count(7)
+    expect(p1.locator('.rareReview details')).to_have_count(7,timeout=10000)
+    host.locator('.rareReview details summary').first.click()
+    expect(host.locator('.rareReview details').first).to_contain_text('البرازيلل')
+    host.close()
 
 def run():
     errors=[]
@@ -256,6 +315,7 @@ def run():
         code=new_room(host,'rare');join(p1,code,'اللاعب الأول');join(p2,code,'اللاعب الثاني')
         screen.goto(base+'/display?room='+code)
         rare_group(host,p1,p2,screen,code)
+        summit_group(browser,p1,p2,screen,errors)
         solo_phone(host)
         daily_phone(host)
         inventory_phone(host,p1,screen)

@@ -271,7 +271,7 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.2.2-preview',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.3.0',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
 
@@ -299,14 +299,14 @@ class HTTPTests(unittest.TestCase):
         self.assert_private(self.display(room),'roundRows','accepted','answerCatalog','source','answers','points')
         self.expire(r);self.req('answer',room,ts[-1],answer='الفجيرة',status=400)
         state=self.state(room,ts[0]);self.assertEqual(state['phase'],'finished')
-        self.assertEqual([p['score'] for p in state['players']],[80,80,50,25,0,0,0])
+        self.assertEqual([p['score'] for p in state['players']],[100,100,60,15,0,0,0])
         self.assertEqual(state['winners'],['0','1'])
         self.assertEqual([x['repeat'] for x in state['roundRows']],[2,2,1,1,2,2,0])
         self.assertEqual([x['answer'] for x in state['roundRows']][-3:],['جبل','جبل',None])
         self.assertEqual([x['name'] for x in self.display(room)['roundRows']],['H','P1','P2','P3','P4','P5','P6'])
         self.assertEqual(self.state(room,ts[0])['players'],state['players'])
-        self.assertEqual(r['players'][ts[0]]['score'],80)
-        self.assertEqual(state['roundRows'][0]['tier'],'استثنائي')
+        self.assertEqual(r['players'][ts[0]]['score'],100)
+        self.assertEqual(state['roundRows'][0]['tier'],'لقطة صقر')
         self.assertEqual(state['roundRows'][0]['estimatedShare'],rare.rarity(q,6)['estimatedShare'])
         self.assertEqual(state['answerCatalog'],self.display(room)['answerCatalog'])
         self.assertIsNone(rare.bucket(q,'راس الخيمه')) # not unapproved fuzzy matching
@@ -321,6 +321,55 @@ class HTTPTests(unittest.TestCase):
         self.assertTrue(all(p['score']==10 for p in r['players'].values()))
         self.assertEqual(sum(r['points'].values()),70)
         self.assertEqual(self.state(room,ts[0])['players'],st['players'])
+    def test_summit_group_default_corrections_and_review(self):
+        h=self.req('create',name='H',mode='rare');room=h['room'];host=h['token']
+        p=self.req('join',room,name='P')['token'];r=server.rooms[room]
+        self.assertEqual((h['state']['maxRounds'],h['state']['seconds']), (7,25))
+        self.start(room,host)
+        q=next(q for q in rare.BANK if q['id']=='world-cup-winner')
+        with server.lock:r['question']=q
+        self.req('confirmAnswer',room,host,accept=True,status=400)
+        st=self.req('answer',room,host,answer='البرازيلل')['state']
+        self.assertEqual(st['correction']['candidate'],'البرازيل')
+        self.assertFalse(st['submitted'])
+        self.assert_private(self.state(room,p),'correction','correctionDraft')
+        self.assert_private(self.display(room),'correction','correctionDraft','featured','answerCatalog')
+        self.req('pause',room,host)
+        self.req('confirmAnswer',room,host,accept=True,status=400)
+        self.req('resume',room,host)
+        self.assertEqual(self.state(room,host)['correction']['typed'],'البرازيلل')
+        self.req('confirmAnswer',room,host,accept=True)
+        self.req('confirmAnswer',room,host,accept=True,status=400)
+        self.req('answer',room,p,answer='البرازيلل')
+        st=self.req('confirmAnswer',room,p,accept=False)['state']
+        self.assertEqual(st['correctionDraft'],'البرازيلل');self.assertFalse(st['submitted'])
+        self.req('answer',room,p,answer='البرازيل')
+        self.expire(r);st=self.state(room,host)
+        self.assertEqual(st['roundRows'][0]['answer'],'البرازيلل')
+        self.assertEqual(st['roundRows'][0]['canonical'],'البرازيل')
+        self.assertEqual(st['roundRows'][0]['points'],st['roundRows'][1]['points'])
+        self.assertEqual(st['featured'],self.display(room)['featured'])
+        for i in range(1,7):
+            self.start(room,host)
+            if i==1:
+                with server.lock:r['question']=next(x for x in rare.BANK if x['id']=='emirates')
+                st=self.req('answer',room,host,answer='القيوين')['state']
+                self.assertEqual(st['correction']['candidate'],'أم القيوين')
+                self.req('confirmAnswer',room,host,accept=True)
+                self.req('answer',room,p,answer='القيوين')
+                self.expire(r)
+                self.req('confirmAnswer',room,p,accept=True,status=400)
+            else:
+                self.req('answer',room,host,answer=r['question']['answers'][0]['name'])
+                self.expire(r)
+            st=self.state(room,host)
+        self.assertEqual(st['phase'],'finished')
+        self.assertEqual(len(st['rareHistory']),7)
+        self.assertEqual(len(st['roundProgress']),7)
+        self.assertEqual(st['scoreCap'],700)
+        self.assertEqual(self.state(room,p)['rareHistory'][1]['points'],0)
+        self.assert_private(self.display(room),'rareHistory','correction')
+        self.assertIsNone(rare.suggestion(next(x for x in rare.BANK if x['id']=='summit-us-states'),'داكوتا'))
     def test_rare_bank_integrity(self):
         self.assertGreaterEqual(sum(q['category']!='ذكاء وحساب' for q in rare.BANK),500)
         self.assertEqual(len({q['id'] for q in rare.BANK}),len(rare.BANK))
@@ -403,8 +452,8 @@ class HTTPTests(unittest.TestCase):
             self.req('create',mode='rare',daily=True,name='H',status=400)
             self.assertNotEqual(a['room'],b['room']);self.assertNotEqual(a['token'],b['token'])
             r1=server.rooms[a['room']];r2=server.rooms[b['room']]
-            self.assertEqual(a['state']['dailyDate'],day);self.assertEqual(a['state']['maxRounds'],5)
-            self.assertEqual(a['state']['seconds'],30)
+            self.assertEqual(a['state']['dailyDate'],day);self.assertEqual(a['state']['maxRounds'],7)
+            self.assertEqual(a['state']['seconds'],25)
             self.assertEqual(a['state']['virtualCount'],0)
             self.req('pause',a['room'],a['token'],status=400)
             for i,q in enumerate(rare.daily_questions(day)):
@@ -414,14 +463,14 @@ class HTTPTests(unittest.TestCase):
                     st=self.req('answer',d['room'],d['token'],answer=ans)['state']
                     self.assert_private(st,'answerCatalog','source','roundRows','rareHistory')
                     self.expire(r);st=self.state(d['room'],d['token'])
-                    self.assertEqual(st['soloScore'],80*(i+1))
+                    self.assertEqual(st['soloScore'],100*(i+1))
                     self.assertEqual(st['roundRows'][0]['estimatedShare'],rare.rarity(q,len(q['answers'])-1)['estimatedShare'])
-                    if i<4:self.req('next',d['room'],d['token'])
-            self.assertEqual(st['phase'],'finished');self.assertEqual(len(st['rareHistory']),5)
-            self.assertEqual(st['scoreCap'],400)
+                    if i<6:self.req('next',d['room'],d['token'])
+            self.assertEqual(st['phase'],'finished');self.assertEqual(len(st['rareHistory']),7)
+            self.assertEqual(st['scoreCap'],700)
             resumed=self.req('create',solo=True,soloDevice='a'*32,mode='rare',daily=True)
             self.assertEqual(resumed['room'],a['room']);self.assertEqual(resumed['token'],a['token'])
-            self.assertEqual(resumed['state']['soloScore'],400)
+            self.assertEqual(resumed['state']['soloScore'],700)
         with patch('rare.today',return_value='2026-12-29'):
             tomorrow=self.req('create',solo=True,soloDevice='a'*32,mode='rare',daily=True)
             self.assertNotEqual(tomorrow['room'],a['room'])
@@ -434,7 +483,12 @@ class HTTPTests(unittest.TestCase):
             self.assertTrue(all(qs[-1]['difficulty']=='hard' for qs in schedule))
     def test_rare_rarity_scores_and_estimates(self):
         for q in rare.BANK:
-            c=rare.catalog(q);self.assertEqual(c[0]['points'],10);self.assertEqual(c[-1]['points'],80)
+            c=rare.catalog(q);self.assertEqual(c[0]['points'],10);self.assertEqual(c[-1]['points'],100)
+            self.assertIn(rare.featured(q)['name'],[a['name'] for a in c])
+            if 'points' in q['answers'][0]:
+                self.assertTrue(all(a['estimatedShare'] is None for a in c))
+                self.assertTrue(all(a['points'] in [n for _,n in rare.TIERS] for a in c))
+                continue
             self.assertEqual([a['points'] for a in c],sorted(a['points'] for a in c))
             self.assertAlmostEqual(sum(a['estimatedShare'] for a in c),100,delta=len(c)*0.05+0.01)
             self.assertTrue(all(a['estimatedShare']>=b['estimatedShare'] for a,b in zip(c,c[1:])))
@@ -492,10 +546,10 @@ class HTTPTests(unittest.TestCase):
         start=date(2026,12,1);previous=[]
         for i in range(30):
             day=(start+timedelta(days=i)).isoformat();qs=rare.daily_questions(day)
-            self.assertEqual(len({q['category'] for q in qs}),5)
+            self.assertEqual(len({q['category'] for q in qs}),7)
             self.assertEqual(qs[-1]['difficulty'],'hard')
             today={q['topic'] for q in qs}
-            self.assertEqual(len(today),5)
+            self.assertEqual(len(today),7)
             self.assertFalse(today.intersection(set().union(*previous[-6:])))
             previous.append(today)
     def test_bank_asset_bytes_are_distinct(self):

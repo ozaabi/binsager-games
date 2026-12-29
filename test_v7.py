@@ -271,9 +271,16 @@ class HTTPTests(unittest.TestCase):
         r['times'][ts[0]]=400;self.assertEqual([x['rank'] for x in falcon.view(r,ts[0])['ranking'][:2]],[1,1])
     def test_public_display_html_and_no_tokens(self):
         room,ts,r=self.make('falcon')
-        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.2.1-rc2',self.get('/version'))
+        self.assertIn('شاشة العرض'.encode(),self.get('/display'));self.assertIn(b'7.2.2-preview',self.get('/version'))
         v=self.display(room);self.assertFalse(any(t in json.dumps(v) for t in ts));self.req('next',room,'',status=400)
         self.assertNotIn('token',v)
+
+    def test_rare_trial_route(self):
+        self.assertIn(b'id="rareTrialPanel"',self.get('/'))
+        html=self.get('/rare-preview')
+        self.assertIn('تحدي القمم'.encode(),html)
+        self.assertIn(b'id="returnGames"',html)
+        self.assertIn(b'ROUND_MS=25000',html)
 
     def test_rare_exact_buckets_privacy_ties_and_rejoin(self):
         room,ts,r=self.make('rare',n=7);self.start(room,ts[0])

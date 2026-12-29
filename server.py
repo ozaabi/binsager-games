@@ -113,8 +113,9 @@ class H(BaseHTTPRequestHandler):
   path=self.path.split('?')[0]
   if path in ('/','/display'):
    self.content(Path(__file__).with_name('index.html' if path=='/' else 'display.html').read_bytes(),'text/html; charset=utf-8')
+  elif path=='/summit-theme.css':self.content(Path(__file__).with_name('summit-theme.css').read_bytes(),'text/css; charset=utf-8')
   elif path=='/rare-preview':self.content(Path(__file__).with_name('rare-preview.html').read_bytes(),'text/html; charset=utf-8')
-  elif path=='/version':self.reply({'version':'7.2.2-preview','games':7})
+  elif path=='/version':self.reply({'version':'7.3.0','games':7})
   elif re.fullmatch(r'/falcon-image/[A-Za-z0-9_-]{32}',path):
    nonce=path.rsplit('/',1)[1];data=None
    with lock:
@@ -165,7 +166,9 @@ class H(BaseHTTPRequestHandler):
       if time.time()-rooms[old].get('lastSeen',time.time())>86400:del rooms[old]
      assert len(rooms)<9000,'الغرف ممتلئة، حاول لاحقاً'
      code='SOLO-'+secrets.token_hex(16).upper() if private else str(secrets.choice([i for i in range(1000,10000) if str(i) not in rooms]))
-     t=secrets.token_urlsafe(24);mode=d.get('mode');mode='auto' if private and mode=='human' else mode;assert mode in ('human','auto','undercover','bara','falcon','rare','league',*quiz.MODES);assert not private or mode in solo.MODES,'الدوري للعب الجماعي فقط';r=dict(host=t,hostName=name,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[] )
+     t=secrets.token_urlsafe(24);mode=d.get('mode');
+     if mode=='rare':d.setdefault('seconds',rare.DAILY_SECONDS);d.setdefault('rounds',rare.DAILY_ROUNDS)
+     mode='auto' if private and mode=='human' else mode;assert mode in ('human','auto','undercover','bara','falcon','rare','league',*quiz.MODES);assert not private or mode in solo.MODES,'الدوري للعب الجماعي فقط';r=dict(host=t,hostName=name,mode=mode,players={},phase='lobby',round=0,deadline=0,void=False,seconds=max(10,min(60,int(d.get('seconds',30)))),answers={},leaderAnswer='',deck=deck(),maxRounds=max(1,min(100,int(d.get('rounds',10)))),oddCounts={},penalties=[] )
      difficulty.setup(r,d.get('difficulty',difficulty.DEFAULT))
      if mode in ('auto','undercover','bara','falcon','rare','league',*quiz.MODES):r['players'][t]=dict(id=t,name=name,alive=True,out=0,score=0)
      if private:
@@ -227,7 +230,7 @@ class H(BaseHTTPRequestHandler):
       if r['mode'] not in (*quiz.MODES,'falcon','rare') and action=='next' and t==r['host'] and r['phase'] in ('lobby','result'):
        for p in r['players'].values():
         if not p.get('leagueWaiting'):p['waiting']=False
-      if action in ('answer','vote','guess') and t in r['players']:assert not r['players'][t].get('waiting'),'انتظر الجولة التالية'
+      if action in ('answer','confirmAnswer','vote','guess') and t in r['players']:assert not r['players'][t].get('waiting'),'انتظر الجولة التالية'
       if action=='reuseOld':
        assert t==r['host'] and r.get('inventoryPrompt') and r.get('pendingInventory'),'لا يوجد طلب إعادة معلق'
        pending=r['pendingInventory'];action=pending['action'];d=dict(d,category=pending.get('category'));r['reuseApproved']=True

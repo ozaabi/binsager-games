@@ -21,7 +21,7 @@ def new_room(page,mode,rounds=1):
         assert page.locator('#leagueCount').input_value()=='3'
         for select,game in zip(page.locator('#leagueGames select').all(),('falcon','closest','bara')):
             select.select_option(game)
-    page.locator('#rounds').fill(str(rounds))
+    if page.locator('#rounds').is_visible():page.locator('#rounds').fill(str(rounds))
     click(page,'إنشاء غرفة')
     page.wait_for_url(re.compile(r'\?room=\d{4}$'))
     return parse_qs(urlparse(page.url).query)['room'][0]
@@ -259,6 +259,7 @@ def summit_group(browser,p1,p2,screen,errors):
     with server.lock:server.rooms[code]['question']=next(q for q in rare.BANK if q['id']=='world-cup-winner')
     for page in (host,p1,p2,screen):
         expect(page.locator('#timer')).to_be_visible(timeout=10000)
+        expect(page.get_by_text(server.rooms[code]['question']['text'],exact=True)).to_be_visible(timeout=10000)
         check_layout(page)
     host.locator('#answer').fill('البرازيلل');click(host,'إرسال الإجابة')
     expect(host.locator('.correctionBox')).to_contain_text('هل تقصد البرازيل؟')

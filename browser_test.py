@@ -195,6 +195,43 @@ def inventory_phone(host,p1,screen):
             assert server.rooms[code]['question']['id']==a['id']
         check_layout(host);check_layout(p1);check_layout(screen)
 
+def rare_trial(page):
+    page.goto(base)
+    expect(page.locator('#rareTrialPanel')).to_be_hidden()
+    page.locator('#mode').select_option('rare')
+    expect(page.locator('#rareTrialPanel')).to_be_visible()
+    click(page,'جرّب تحدي القمم')
+    page.wait_for_url(base+'/rare-preview')
+    check_layout(page)
+    page.clock.install()
+    page.locator('#start').click()
+    answers=['الإمارات','نجر','سورة الطارق','منتخب ويلز','الذهب',None,'داكوتا الجنوبية']
+    points=[10,100,100,100,0,0,100]
+    for answer,point in zip(answers,points):
+        page.clock.fast_forward(3100)
+        expect(page.locator('#timer')).to_be_visible()
+        check_layout(page)
+        if answer is None:
+            page.clock.fast_forward(25000)
+        else:
+            page.locator('#answer').fill(answer)
+            page.locator('#submit').click()
+        expect(page.locator('.bigpoints')).to_have_text('+'+str(point))
+        expect(page.locator('#answer')).to_have_count(0)
+        check_layout(page)
+        page.clock.fast_forward(1000)
+        page.locator('#next').click()
+    expect(page.locator('.final-total')).to_contain_text('410 / 700')
+    expect(page.locator('.final-total')).to_contain_text('4100 م')
+    expect(page.locator('.review details')).to_have_count(7)
+    page.locator('.review details summary').first.click()
+    expect(page.locator('.review details').first.locator('.answerlist')).to_be_visible()
+    check_layout(page)
+    page.reload()
+    expect(page.locator('.final-total')).to_contain_text('410 / 700')
+    page.locator('#returnGames').click()
+    page.wait_for_url(base+'/')
+
 def run():
     errors=[]
     with sync_playwright() as pw:
@@ -222,6 +259,11 @@ def run():
         solo_phone(host)
         daily_phone(host)
         inventory_phone(host,p1,screen)
+        for viewport in ({'width':390,'height':844},{'width':1920,'height':1080}):
+            trial=browser.new_page(viewport=viewport,is_mobile=viewport['width']<500,has_touch=viewport['width']<500)
+            trial.on('pageerror',lambda error:errors.append(str(error)))
+            rare_trial(trial)
+            trial.close()
         assert not errors,errors
         browser.close()
 

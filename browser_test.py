@@ -285,11 +285,11 @@ def summit_group(browser,p1,p2,screen,errors):
         check_layout(host);check_layout(p1);check_layout(screen)
         assert screen.locator('.dashboard').bounding_box()['x'] < screen.locator('.question').bounding_box()['x']
         if i<6:click(host,'الجولة التالية')
-    expect(host.locator('.rareReview details').first).to_be_visible()
-    expect(host.locator('.rareReview details')).to_have_count(7)
-    expect(p1.locator('.rareReview details')).to_have_count(7,timeout=10000)
-    host.locator('.rareReview details summary').first.click()
-    expect(host.locator('.rareReview details').first).to_contain_text('البرازيلل')
+    expect(host.locator('.rareReview > details').first).to_be_visible()
+    expect(host.locator('.rareReview > details')).to_have_count(7)
+    expect(p1.locator('.rareReview > details')).to_have_count(7,timeout=10000)
+    host.locator('.rareReview > details summary').first.click()
+    expect(host.locator('.rareReview > details').first).to_contain_text('البرازيلل')
     host.close()
 
 def run():
